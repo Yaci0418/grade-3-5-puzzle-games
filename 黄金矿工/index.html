@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#202e28">
+<title>山谷金矿｜网页小游戏</title>
+<style>
+  :root { color-scheme:dark; --paper:#fff0cd; --muted:#c6ccba; --gold:#f4bf62; font:16px/1.5 system-ui,"PingFang SC",sans-serif }
+  * { box-sizing:border-box }
+  body { margin:0; color:var(--paper); background:radial-gradient(ellipse at 50% 0%,#354739,#14221d 82%); min-height:100vh }
+  main { --rail:clamp(60px,14vw,144px); width:min(100% - 32px, 1180px); margin:auto; padding:22px 0 }
+  header { margin:0 0 12px }
+  h1,h2,p,dl,dd { margin:0 }
+  h1,h2 { font-family:"Songti SC",SimSun,Georgia,serif; line-height:1.15 }
+  h1 { font-size:clamp(32px,6vw,52px); letter-spacing:.08em }
+  h2 { font-size:clamp(24px,4vw,35px) }
+  .game { border:1px solid #7e8875; border-radius:9px; overflow:hidden; background:#202e28; box-shadow:0 12px 40px #111b15a0 }
+  dl { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) }
+  dl div { padding:8px 14px }
+  dl div + div { border-left:1px solid #4c5b4d }
+  dt { color:var(--muted); font-size:12px }
+  dd { font-size:clamp(17px,3vw,25px); font-weight:800; font-variant-numeric:tabular-nums }
+  #score,.urgent { color:var(--gold) }
+  progress { display:block; width:100%; height:4px; border:0; appearance:none; color:var(--gold); background:#4b5a49 }
+  progress::-webkit-progress-bar { background:#4b5a49 }
+  progress::-webkit-progress-value { background:var(--gold) }
+  progress::-moz-progress-bar { background:var(--gold) }
+  .shaft { position:relative; display:grid; grid-template-columns:var(--rail) minmax(0,1fr) var(--rail); align-items:start; background:#233028 }
+  canvas { width:100%; height:auto; display:block; touch-action:manipulation }
+  .overlay { position:absolute; z-index:1; inset:0; display:grid; place-items:center; padding:8px; background:#1619118c }
+  [hidden] { display:none !important }
+  .notice { width:min(360px,100%); padding:19px; text-align:center; background:#402d22; border:2px solid #bb955b; border-radius:7px; box-shadow:inset 0 0 0 4px #36261e,0 8px 22px #19130e8a }
+  .notice p { font-size:14px; color:#f3dec1; margin:8px 0 13px }
+  footer,.buttons,.hint,.legend,.legend span { display:flex; align-items:center }
+  footer { justify-content:space-between; gap:8px; padding:9px 12px 12px }
+  .buttons { gap:7px; flex-shrink:0 }
+  .hint,.legend { color:var(--muted); gap:5px; flex-wrap:wrap; font-size:13px }
+  .key-hint { white-space:nowrap }
+  kbd { border:1px solid #778470; border-radius:4px; color:var(--paper); padding:0 4px; font:inherit }
+  button { min-height:44px; padding:6px 13px; border:1px solid #778470; border-radius:5px; background:#293c30; color:var(--paper); font:inherit; font-weight:700; cursor:pointer }
+  button.primary { background:var(--gold); color:#2f2115; border-color:#ffda85; box-shadow:0 2px 0 #a2703b }
+  button:hover:enabled { filter:brightness(1.13) }
+  button:disabled { opacity:.58; cursor:default }
+  button:focus-visible { outline:2px solid #ffda85; outline-offset:2px }
+  .tools { align-self:stretch; display:grid; align-content:start; gap:8px; padding:12px 8px; background:linear-gradient(#2e4035,#233028) }
+  .tools-left { border-right:1px solid #617063 }
+  .tools-right { border-left:1px solid #617063 }
+  .card { min-width:0; min-height:70px; padding:7px 8px; text-align:left; border-color:#728071; border-top:2px solid var(--ink); background:#293d32; touch-action:manipulation }
+  .card:disabled { opacity:1; background:#232e27; border-top-color:#56645b; color:#d1d7c9 }
+  .card:disabled kbd,.card:disabled .card-state { color:#bbc5b9 }
+  .card[data-active] { border-color:var(--ink); background:#30463f }
+  .card[data-active] .card-state { color:var(--ink) }
+  #release:enabled { border-color:var(--ink); background:#52392f }
+  .card-title { display:flex; align-items:center; gap:6px; font-size:15px }
+  .card-title kbd { color:var(--ink); font-size:11px }
+  .card-detail,.card-state { display:block; font-size:12px; font-weight:500 }
+  .card-detail { color:var(--muted) }
+  .card-state { color:var(--ink) }
+  dd { transform-origin:left center }
+  #score.bump,#time.bump { animation:bump .45s ease-out }
+  .game[data-playing] #time.urgent:not(.bump) { animation:tick 1s ease-in-out infinite }
+  .overlay:not([hidden]) .notice { animation:pop .38s cubic-bezier(.2,1.5,.4,1) }
+  .card.fired { animation:fire .55s ease-out }
+  @keyframes bump { 30% { transform:scale(1.32); color:#fff3c2; text-shadow:0 0 14px #f4bf62 } }
+  @keyframes tick { 50% { transform:scale(1.08); color:#ff9f7d } }
+  @keyframes pop { from { transform:scale(.7) translateY(14px); opacity:0 } }
+  @keyframes fire { 0% { box-shadow:0 0 0 0 var(--ink); transform:translateY(-4px) } 100% { box-shadow:0 0 0 12px transparent } }
+  @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important } }
+  .legend { margin-top:10px; gap:5px 16px }
+  .legend span { gap:6px }
+  .chip { width:9px; height:9px; border-radius:2px; transform:rotate(22deg); background:var(--chip) }
+  .sr { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap }
+  @media (min-width:561px) and (max-height:760px) {
+    main {
+      width:min(100% - 32px, 1180px, calc(2 * var(--rail) + max(300px, (100svh - 184px) * 1.7647)));
+      padding:10px 0;
+    }
+    header { margin-bottom:8px }
+    h1 { font-size:36px }
+    dl div { padding-block:6px }
+    dd { font-size:20px }
+    footer { padding-block:6px 8px }
+  }
+  @media(max-width:560px) {
+    main { --rail:clamp(60px,17vw,82px); width:calc(100% - 18px); padding-top:12px }
+    dl div { padding:6px 7px }
+    footer { padding-inline:7px }
+    .notice { padding:10px }
+    .notice p { margin:5px 0 7px; font-size:13px }
+    button { font-size:14px; padding-inline:10px }
+    .hint,.legend { font-size:12px }
+    .shaft { align-items:center }
+    canvas { min-height:152px }
+    .tools { padding:5px 3px; gap:5px }
+    .card { padding:4px 2px; text-align:center }
+    .card-title { display:block; font-size:12px }
+    .card-title kbd { display:none }
+    .card-detail,.card-state { font-size:11px; line-height:1.35 }
+  }
+</style>
+<main>
+  <header><h1>山谷金矿</h1></header>
+  <section id="game" class="game" aria-label="采矿游戏">
+    <dl>
+      <div><dt>关卡</dt><dd id="level">1 / 3</dd></div>
+      <div><dt>收益</dt><dd id="score">0</dd></div>
+      <div><dt>目标</dt><dd id="target">500</dd></div>
+      <div><dt>剩余时间</dt><dd id="time">45 秒</dd></div>
+    </dl>
+    <progress id="progress" aria-label="目标完成度" value="0" max="500"></progress>
+    <div class="shaft">
+      <div class="tools tools-left" role="group" aria-label="左侧技能卡，每关每张可用一次">
+        <button class="card" id="overtime" type="button" style="--ink:#f4bf62" aria-keyshortcuts="1" disabled>
+          <span class="card-title"><kbd aria-hidden="true">1</kbd>补时</span>
+          <span class="card-detail">增加 8 秒</span>
+          <span class="card-state">开局可用</span>
+        </button>
+        <button class="card" id="winch" type="button" style="--ink:#89e0cf" aria-keyshortcuts="2" disabled>
+          <span class="card-title"><kbd aria-hidden="true">2</kbd>快收钩</span>
+          <span class="card-detail">6 秒 ×2</span>
+          <span class="card-state">开局可用</span>
+        </button>
+      </div>
+      <canvas id="mine" width="900" height="510" role="img" aria-label="山谷与矿洞剖面"></canvas>
+      <div class="tools tools-right" role="group" aria-label="右侧技能卡，每关每张可用一次">
+        <button class="card" id="release" type="button" style="--ink:#ebae9b" aria-keyshortcuts="3" disabled>
+          <span class="card-title"><kbd aria-hidden="true">3</kbd>甩石</span>
+          <span class="card-detail">丢掉石头</span>
+          <span class="card-state">待抓石</span>
+        </button>
+        <button class="card" id="double" type="button" style="--ink:#dec1ff" aria-keyshortcuts="4" disabled>
+          <span class="card-title"><kbd aria-hidden="true">4</kbd>双倍收益</span>
+          <span class="card-detail">下次金块或宝石 ×2</span>
+          <span class="card-state">开局可用</span>
+        </button>
+      </div>
+      <div id="overlay" class="overlay">
+        <div class="notice">
+          <h2 id="title">浅层矿脉</h2>
+          <p id="message">看准摆动的矿钩，在限时内挖够目标收益。</p>
+          <button class="primary" id="action" type="button">开始采矿</button>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <p class="hint">技能每关各一次 <span class="key-hint"><kbd>空格</kbd> / <kbd>↓</kbd> 放钩</span></p>
+      <div class="buttons">
+        <button id="pause" type="button" disabled>暂停</button>
+        <button class="primary" id="drop" type="button" disabled>放钩</button>
+      </div>
+    </footer>
+  </section>
+  <p class="legend">
+    <span><i class="chip" style="--chip:#f4bf62" aria-hidden="true"></i>金块越大越值钱</span>
+    <span><i class="chip" style="--chip:#89e0cf" aria-hidden="true"></i>宝石轻且值钱</span>
+    <span><i class="chip" style="--chip:#b2a7a3" aria-hidden="true"></i>石头拖慢收钩</span>
+  </p>
+  <p id="announcement" class="sr" role="status"></p>
+</main>
+<script>
+  "use strict";
+  const ids = ["game","mine","level","score","target","time","progress","overlay","title","message","action","drop","pause","announcement","overtime","winch","release","double"];
+  const ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+  const ctx = ui.mine.getContext("2d");
+  const { width, height } = ui.mine;
+  const pivot = { x:450, y:139 };
+  const rest = 20;
+  const types = {
+    s: { name:"小金块", r:16, value:110, speed:270, shades:["#edaa49","#ffe184","#a8562c"] },
+    g: { name:"金块", r:25, value:260, speed:178, shades:["#e19938","#ffde78","#984b2a"] },
+    b: { name:"大金块", r:34, value:420, speed:121, shades:["#d98834","#ffd56d","#863f28"] },
+    d: { name:"宝石", r:18, value:360, speed:295, shades:["#62c5b6","#d2fdee","#397e80"] },
+    r: { name:"石头", r:26, value:20, speed:95, shades:["#8b7e83","#bdada7","#51434a"] }
+  };
+  const levels = [
+    { name:"浅层矿脉", target:500, time:45, map:[
+      ["s",231,220],["g",450,234],["s",681,224],["r",140,289],["g",316,319],["r",558,306],
+      ["d",773,305],["b",221,415],["d",420,410],["b",635,424],["r",836,419]
+    ] },
+    { name:"回声岩层", target:1050, time:48, map:[
+      ["s",268,216],["r",425,233],["g",600,223],["s",727,249],["r",137,286],["g",309,320],["s",520,293],
+      ["r",688,325],["d",124,384],["b",235,407],["d",381,403],["b",593,409],["d",813,421]
+    ] },
+    { name:"深谷金脉", target:1550, time:52, map:[
+      ["r",240,219],["s",366,206],["r",487,221],["s",651,217],["g",158,290],["d",311,299],
+      ["r",436,311],["g",546,288],["r",696,290],["d",802,351],["b",218,409],["d",353,409],
+      ["b",524,426],["b",656,420]
+    ] }
+  ];
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const cardNames = ["overtime","winch","release","double"];
+  const cardLabels = cardNames.map(name => ui[name].querySelector(".card-state"));
+  const cardKeys = { Digit1:"overtime", Digit2:"winch", Digit3:"release", Digit4:"double",
+    Numpad1:"overtime", Numpad2:"winch", Numpad3:"release", Numpad4:"double" };
+  const doubleColor = "#dec1ff";
+  let stage = 0;
+  let status = "intro";
+  let score, remaining, ores, angle, phase, length, hook, cargo, last, popup;
+  let usedCards, winchTime, doublePending, effects, tossedRock;
+  let shake = 0, claw = 0, wheel = 0, twinkle = 0, debris = [], confetti = [];
+
+  function reset() {
+    score = 0;
+    remaining = levels[stage].time;
+    ores = levels[stage].map.map(([kind,x,y], index) => ({ ...types[kind], kind, x, y, index }));
+    angle = phase = 0;
+    length = rest;
+    hook = "swing";
+    cargo = popup = null;
+    usedCards = new Set();
+    winchTime = 0;
+    doublePending = false;
+    tossedRock = null;
+    effects = [];
+    shake = claw = wheel = twinkle = 0;
+    debris = [];
+    confetti = [];
+    ui.progress.max = levels[stage].target;
+    ui.target.textContent = levels[stage].target;
+    ui.level.textContent = `${stage + 1} / ${levels.length}`;
+    updateHUD();
+    updateCards();
+  }
+
+  function updateHUD() {
+    if (ui.score.textContent !== String(score)) {
+      ui.score.textContent = score;
+      ui.progress.value = score;
+      if (score > 0) pulse(ui.score,"bump");
+    }
+    const seconds = Math.ceil(remaining);
+    const label = `${seconds} 秒`;
+    if (ui.time.textContent !== label) ui.time.textContent = label;
+    ui.time.classList.toggle("urgent", seconds <= 10);
+  }
+
+  function updateCards() {
+    const playing = status === "playing";
+    cardNames.forEach((name, index) => {
+      const card = ui[name];
+      const used = usedCards.has(name);
+      const waitingForRock = name === "release" && cargo?.kind !== "r";
+      const fast = name === "winch" && winchTime > 0;
+      const doubled = name === "double" && doublePending;
+      card.disabled = !playing || used || waitingForRock;
+      card.toggleAttribute("data-active", fast || doubled);
+      let label = "可用";
+      if (fast) label = `加速 ${Math.ceil(winchTime)} 秒`;
+      else if (doubled) label = "双倍待用";
+      else if (used) label = "已用";
+      else if (waitingForRock) label = "待抓石";
+      else if (status === "intro") label = "开局可用";
+      else if (!playing) label = status === "paused" ? "已暂停" : "本关结束";
+      if (cardLabels[index].textContent !== label) cardLabels[index].textContent = label;
+    });
+  }
+
+  function pulse(element, name) {
+    if (reducedMotion.matches) return;
+    element.classList.remove(name);
+    void element.offsetWidth;
+    element.classList.add(name);
+  }
+  document.addEventListener("animationend", event => event.target.classList.remove("bump","fired"));
+
+  function scatter(x, y, color, count, force) {
+    if (reducedMotion.matches) return;
+    for (let i = 0; i < count && debris.length < 160; i++) {
+      const direction = Math.random() * Math.PI * 2;
+      const speed = force * (.35 + Math.random() * .65);
+      debris.push({ x, y, color, vx:Math.cos(direction) * speed, vy:Math.sin(direction) * speed - force * .45,
+        life:.45 + Math.random() * .4, size:1.5 + Math.random() * 3 });
+    }
+  }
+
+  function celebrate() {
+    if (reducedMotion.matches) return;
+    confetti = Array.from({ length:46 }, (_, i) => ({
+      x:Math.random() * width, y:-20 - Math.random() * 260, vx:(Math.random() - .5) * 60,
+      vy:120 + Math.random() * 140, spin:Math.random() * 6, spinRate:4 + Math.random() * 6, gem:i % 5 === 0
+    }));
+  }
+
+  function burst(x, y, color, size) {
+    if (!reducedMotion.matches) effects.push({ x, y, color, size, age:0 });
+  }
+
+  function useCard(name) {
+    if (ui[name].disabled) return;
+    usedCards.add(name);
+    pulse(ui[name],"fired");
+    if (name === "overtime") {
+      remaining += 8;
+      pulse(ui.time,"bump");
+      burst(pivot.x,93,"#f4bf62",54);
+      popup = { text:"+8 秒", color:"#f4bf62", life:1 };
+      ui.announcement.textContent = "补时，增加 8 秒";
+    } else if (name === "winch") {
+      winchTime = 6;
+      burst(pivot.x,93,"#89e0cf",54);
+      ui.announcement.textContent = "快收钩，6 秒内收钩速度加倍";
+    } else if (name === "double") {
+      doublePending = true;
+      burst(pivot.x,pivot.y,doubleColor,65);
+      popup = { text:"收益 ×2", color:doubleColor, life:1 };
+      ui.announcement.textContent = "双倍收益已准备，下次抓回金块或宝石时生效";
+    } else {
+      const distance = length + cargo.r * .6;
+      const x = pivot.x + Math.sin(angle) * distance;
+      const y = pivot.y + Math.cos(angle) * distance;
+      if (!reducedMotion.matches) tossedRock = { ore:cargo, x, y, vx:x < pivot.x ? -140 : 140, vy:-85, age:0 };
+      burst(x,y,"#ebae9b",42);
+      scatter(x,y,"#bdada7",12,170);
+      cargo = null;
+      ui.announcement.textContent = "石头已甩掉，开始空钩回收";
+    }
+    if (document.activeElement === ui[name]) ui.drop.focus({ preventScroll:true });
+    updateHUD();
+    updateCards();
+  }
+
+  function play() {
+    status = "playing";
+    ui.game.setAttribute("data-playing","");
+    ui.overlay.hidden = true;
+    ui.pause.disabled = ui.drop.disabled = false;
+    last = performance.now();
+    updateCards();
+  }
+
+  function show(next, title, message, action) {
+    status = next;
+    ui.game.removeAttribute("data-playing");
+    if (next !== "paused") doublePending = false;
+    ui.title.textContent = title;
+    ui.message.textContent = message;
+    ui.action.textContent = action;
+    ui.overlay.hidden = false;
+    ui.pause.disabled = ui.drop.disabled = true;
+    ui.action.focus({ preventScroll:true });
+    if (next === "clear" || next === "won") celebrate();
+    updateCards();
+  }
+
+  function togglePause() {
+    if (status === "playing") show("paused","采矿暂停","剩余时间已暂停。","继续采矿");
+    else if (status === "paused") resume();
+  }
+
+  function resume() {
+    const focus = document.activeElement === ui.action;
+    play();
+    if (focus) ui.pause.focus({ preventScroll:true });
+  }
+
+  ui.action.addEventListener("click", () => {
+    if (status === "paused") return resume();
+    if (status === "clear") stage++;
+    if (status === "won") stage = 0;
+    reset();
+    play();
+    ui.drop.focus({ preventScroll:true });
+    ui.announcement.textContent = `第 ${stage + 1} 关，${levels[stage].name}`;
+  });
+  function drop() {
+    if (status === "playing" && hook === "swing") hook = "out";
+  }
+  ui.drop.addEventListener("click", drop);
+  ui.mine.addEventListener("click", drop);
+  ui.pause.addEventListener("click", togglePause);
+  for (const name of cardNames) ui[name].addEventListener("click", () => useCard(name));
+  document.addEventListener("keydown", event => {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.code === "Escape") togglePause();
+    if (status !== "playing") return;
+    if (cardKeys[event.code]) {
+      event.preventDefault();
+      useCard(cardKeys[event.code]);
+    }
+    if (event.code === "ArrowDown" ||
+        (event.code === "Space" && (event.target === ui.drop || !event.target.closest?.("button")))) {
+      event.preventDefault();
+      drop();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && status === "playing") togglePause();
+  });
+
+  function advanceEffects(dt) {
+    for (const effect of effects) effect.age += dt;
+    effects = effects.filter(effect => effect.age < .55);
+    twinkle += dt;
+    if (tossedRock) {
+      tossedRock.age += dt;
+      if (tossedRock.age >= .7) tossedRock = null;
+    }
+    shake = Math.max(0, shake - dt * 28);
+    for (const bit of debris) {
+      bit.life -= dt;
+      bit.vy += 620 * dt;
+      bit.x += bit.vx * dt;
+      bit.y += bit.vy * dt;
+    }
+    debris = debris.filter(bit => bit.life > 0);
+    if (popup) {
+      popup.life -= dt;
+      if (popup.life <= 0) popup = null;
+    }
+  }
+
+  function step(dt) {
+    remaining = Math.max(0, remaining - dt);
+    const previousWinchSeconds = Math.ceil(winchTime);
+    const boostedTime = Math.min(dt, winchTime);
+    winchTime = Math.max(0, winchTime - dt);
+    if (Math.ceil(winchTime) !== previousWinchSeconds) updateCards();
+    advanceEffects(dt);
+    const clawTarget = hook === "out" ? 1 : cargo ? .55 : .15;
+    claw += (clawTarget - claw) * Math.min(1, dt * 14);
+    if (hook === "swing") {
+      phase += dt * 1.55;
+      angle = Math.sin(phase) * 1.38;
+    } else if (hook === "out") {
+      const dx = Math.sin(angle);
+      const dy = Math.cos(angle);
+      const limit = Math.min(
+        dx === 0 ? Infinity : ((dx > 0 ? width - 10 : 10) - pivot.x) / dx,
+        (height - 12 - pivot.y) / dy
+      );
+      const reach = Math.min(limit, length + 430 * dt);
+      wheel += (reach - length) / 13;
+      let hit = reach + 1;
+      let caught = null;
+      for (const ore of ores) {
+        const x = ore.x - pivot.x;
+        const y = ore.y - pivot.y;
+        const along = x * dx + y * dy;
+        const across = x * dy - y * dx;
+        const radius = ore.r + 5;
+        if (Math.abs(across) >= radius) continue;
+        const span = Math.sqrt(radius * radius - across * across);
+        const contact = Math.max(length, along - span);
+        if (length <= along + span && contact <= reach && contact < hit) {
+          hit = contact;
+          caught = ore;
+        }
+      }
+      length = caught ? hit : reach;
+      if (caught) {
+        cargo = caught;
+        ores = ores.filter(ore => ore !== caught);
+        burst(caught.x,caught.y,caught.shades[1],caught.r + 12);
+        scatter(caught.x,caught.y,"#8a6a52",10,180);
+        shake = Math.max(shake, { b:7, r:5, g:3 }[caught.kind] || 1.5);
+      } else if (reach === limit) {
+        scatter(pivot.x + dx * reach,pivot.y + dy * reach,"#a8957f",8,120);
+        shake = Math.max(shake, 2);
+      }
+      if (cargo || reach === limit) {
+        hook = "back";
+        if (caught) updateCards();
+      }
+    } else {
+      const before = length;
+      length = Math.max(rest, length - (cargo ? cargo.speed : 460) * (dt + boostedTime));
+      wheel -= (before - length) / 13;
+      if (cargo && cargo.speed < 200 && Math.random() < dt * 10) {
+        const tip = length + cargo.r * .6;
+        scatter(pivot.x + Math.sin(angle) * tip,pivot.y + Math.cos(angle) * tip + cargo.r * .5,"#6e5243",1,60);
+      }
+      if (length === rest) {
+        hook = "swing";
+        if (cargo) {
+          const doubled = doublePending && cargo.kind !== "r";
+          const gain = cargo.value * (doubled ? 2 : 1);
+          const color = doubled ? doubleColor : cargo.shades[1];
+          if (doubled) doublePending = false;
+          score += gain;
+          popup = { text:doubled ? `+${gain} 双倍` : `+${gain}`, color, life:1 };
+          burst(pivot.x,118,color,cargo.r + (doubled ? 42 : 22));
+          scatter(pivot.x,118,color,doubled ? 28 : 14,240);
+          ui.announcement.textContent = `${cargo.name}${doubled ? "双倍收益" : ""}，加 ${gain}，收益 ${score}`;
+          cargo = null;
+          updateHUD();
+          updateCards();
+          if (score >= levels[stage].target) {
+            const final = stage === levels.length - 1;
+            winchTime = 0;
+            show(final ? "won" : "clear", final ? "三关全通" : "收益达标",
+              final ? `深谷金脉已完成，本关收益 ${score}。` : `本关收益 ${score}。下一关是${levels[stage + 1].name}。`,
+              final ? "再玩一次" : "下一关");
+            return;
+          }
+        }
+      }
+    }
+    if (remaining === 0) {
+      winchTime = 0;
+      updateHUD();
+      show("lost","时间到",`本关收益 ${score}，还差 ${levels[stage].target - score}。`,"重试本关");
+    }
+  }
+
+  function path(g, points, color, stroke = 0) {
+    g.beginPath();
+    g.moveTo(...points[0]);
+    for (const point of points.slice(1)) g.lineTo(...point);
+    if (stroke) {
+      g.lineWidth = stroke;
+      g.lineJoin = g.lineCap = "round";
+      g.strokeStyle = color;
+      g.stroke();
+    } else {
+      g.closePath();
+      g.fillStyle = color;
+      g.fill();
+    }
+  }
+
+  function oval(g, x, y, rx, ry, fill) {
+    g.beginPath();
+    g.ellipse(x,y,rx,ry,0,0,Math.PI * 2);
+    g.fillStyle = fill;
+    g.fill();
+  }
+
+  function scenery() {
+    const art = document.createElement("canvas");
+    art.width = width;
+    art.height = height;
+    const g = art.getContext("2d");
+    const sky = g.createLinearGradient(0,0,0,139);
+    sky.addColorStop(0,"#4d6c5c");
+    sky.addColorStop(1,"#bba877");
+    g.fillStyle = sky;
+    g.fillRect(0,0,width,139);
+    oval(g,690,52,25,25,"#f8d28f");
+    path(g,[[0,87],[88,33],[132,65],[196,34],[302,83],[370,59],[470,99],[572,68],[657,99],[761,55],[825,84],[900,49],[900,139],[0,139]],"#819475");
+    path(g,[[0,99],[80,70],[188,108],[267,85],[352,117],[419,99],[526,121],[634,96],[709,111],[823,88],[900,100],[900,140],[0,140]],"#526d57");
+    let seed = 32;
+    const random = () => {
+      seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 73; i++) {
+      const x = random() * width;
+      const y = 113 + random() * 16;
+      const h = 8 + random() * 22;
+      if (x < 371 || x > 528) path(g,[[x-h*.24,y],[x,y-h],[x+h*.27,y]],"#3d5846");
+    }
+    const surface = [[0,130],[69,124],[136,135],[229,126],[313,134],[394,126],[515,126],[613,133],[701,125],[771,131],[838,122],[900,127]];
+    path(g,[...surface,[900,510],[0,510]],"#604234");
+    const layers = [
+      { color:"#503831", edge:"#755143", points:[[0,194],[126,224],[213,204],[310,218],[407,248],[500,221],[621,234],[721,205],[807,217],[900,191]] },
+      { color:"#423130", edge:"#65483f", points:[[0,309],[107,293],[231,331],[311,327],[420,305],[552,347],[665,317],[748,327],[825,310],[900,321]] },
+      { color:"#352a29", edge:"#57403a", points:[[0,421],[119,435],[226,401],[345,445],[456,419],[579,447],[682,401],[792,432],[900,415]] }
+    ];
+    for (const layer of layers) {
+      path(g,[...layer.points,[900,510],[0,510]],layer.color);
+      path(g,layer.points,layer.edge,2);
+    }
+    path(g,surface,"#a88a56",4);
+    for (let i = 0; i < 900; i++) {
+      const x = random() * width;
+      const y = 145 + random() * 365;
+      g.fillStyle = i % 3 ? "#e7b29119" : "#140b162c";
+      g.fillRect(x,y,1 + random() * 4,1 + random() * 2);
+    }
+    for (let i = 0; i < 47; i++) {
+      const x = random() * width;
+      const y = 157 + random() * 340;
+      const size = 5 + random() * 13;
+      path(g,[[x,y],[x+size*.6,y-3],[x+size,y+1]],"#211a194f",2);
+    }
+    const shade = g.createLinearGradient(0,380,0,510);
+    shade.addColorStop(0,"#20161000");
+    shade.addColorStop(1,"#2016106e");
+    g.fillStyle = shade;
+    g.fillRect(0,380,width,130);
+    path(g,[[395,125],[423,77],[477,77],[505,125]],"#38271c",11);
+    path(g,[[395,125],[423,77],[477,77],[505,125]],"#a77a4a",6);
+    path(g,[[386,126],[514,126]],"#432f22",10);
+    path(g,[[386,123],[514,123]],"#bf9861",4);
+    path(g,[[424,91],[476,91]],"#402d21",7);
+    oval(g,450,93,17,17,"#352c25");
+    oval(g,450,93,13,13,"#c19050");
+    oval(g,450,93,6,6,"#524032");
+    path(g,[[450,107],[450,139]],"#3d2c21",5);
+    path(g,[[450,107],[450,139]],"#e3be80",2);
+    oval(g,450,139,7,7,"#e0ad69");
+    return art;
+  }
+
+  const background = scenery();
+
+  function drawOre(ore, x, y, spin = 0) {
+    const [base, light, dark] = ore.shades;
+    const r = ore.r;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate((ore.index % 5 - 2) * .13 + spin);
+    ctx.scale(r,r);
+    oval(ctx,.04,.74,.84,.25,"#24191a80");
+    if (ore.kind === "d") {
+      path(ctx,[[-.98,-.25],[-.51,-.74],[.49,-.74],[.98,-.25],[0,1]],dark);
+      path(ctx,[[-.88,-.24],[-.43,-.65],[.43,-.65],[.88,-.24],[0,.87]],base);
+      path(ctx,[[-.88,-.24],[-.43,-.65],[.43,-.65],[.2,-.22]],light);
+      path(ctx,[[.2,-.22],[.88,-.24],[0,.87]],"#4b9e9a");
+      path(ctx,[[-.88,-.24],[.2,-.22],[0,.87]],"#83dac7");
+    } else {
+      path(ctx,[[-1,.18],[-.73,-.61],[-.15,-.88],[.51,-.77],[.94,-.19],[.84,.45],[.21,.84],[-.56,.75]],dark);
+      path(ctx,[[-.92,.1],[-.67,-.57],[-.12,-.8],[.48,-.69],[.86,-.17],[.74,.32],[.13,.64],[-.52,.58]],base);
+      path(ctx,[[-.67,-.57],[-.12,-.8],[.48,-.69],[.59,-.32],[-.22,-.25],[-.79,.18]],light);
+      path(ctx,[[.59,-.32],[.86,-.17],[.74,.32],[.13,.64],[.17,.08]],dark);
+    }
+    ctx.restore();
+  }
+
+  function drawEffects() {
+    if (reducedMotion.matches) return;
+    ctx.save();
+    for (const effect of effects) {
+      const { x,y,color,size,age } = effect;
+      const progress = age / .55;
+      const radius = size * (.35 + progress);
+      ctx.globalAlpha = (1 - progress) * .75;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x,y,radius,0,Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const direction = i * Math.PI / 4 + .2;
+        const travel = radius * (i % 2 ? 1.1 : 1.55);
+        const px = x + Math.cos(direction) * travel;
+        const py = y + Math.sin(direction) * travel + age * age * 18;
+        const tip = (i % 2 ? 4 : 6) * (1 - progress * .65);
+        path(ctx,[[px-tip,py],[px,py-tip*1.45],[px+tip,py],[px,py+tip*1.45]],color);
+      }
+    }
+    ctx.restore();
+  }
+
+  function sparkle(x, y, s) {
+    const k = s * .25;
+    path(ctx,[[x,y-s],[x+k,y-k],[x+s,y],[x+k,y+k],[x,y+s],[x-k,y+k],[x-s,y],[x-k,y-k]],"#fffbe8");
+  }
+
+  function draw() {
+    const motion = !reducedMotion.matches;
+    ctx.save();
+    if (shake > 0 && motion) {
+      ctx.fillStyle = "#2b2019";
+      ctx.fillRect(0,0,width,height);
+      ctx.translate((Math.random() - .5) * shake * 2,(Math.random() - .5) * shake * 2);
+    }
+    ctx.drawImage(background,0,0);
+    ctx.save();
+    ctx.translate(450,93);
+    ctx.rotate(wheel);
+    for (let i = 0; i < 3; i++) {
+      ctx.rotate(Math.PI * 2 / 3);
+      path(ctx,[[0,0],[0,-12]],"#5b4532",2.5);
+    }
+    ctx.restore();
+    oval(ctx,450,93,5,5,"#524032");
+    for (const ore of ores) drawOre(ore,ore.x,ore.y);
+    if (motion) for (const ore of ores) {
+      if (ore.kind === "r") continue;
+      const t = (twinkle * .8 + ore.index * .53) % 2.6;
+      if (t < .6) sparkle(ore.x + ore.r * .35,ore.y - ore.r * .45,Math.sin(t / .6 * Math.PI) * (ore.r * .28 + 3));
+    }
+    const dx = Math.sin(angle);
+    const dy = Math.cos(angle);
+    const x = pivot.x + dx * length;
+    const y = pivot.y + dy * length;
+    if (hook === "swing") {
+      ctx.save();
+      ctx.setLineDash([4,7]);
+      path(ctx,[[x + dx*16,y + dy*16],[x + dx*91,y + dy*91]],"#f9dea070",2);
+      ctx.restore();
+    }
+    path(ctx,[[pivot.x,pivot.y],[x,y]],"#37291e",5);
+    const fastReel = winchTime > 0 && hook === "back";
+    if (fastReel) path(ctx,[[pivot.x,pivot.y],[x,y]],"#89e0cf59",8);
+    path(ctx,[[pivot.x,pivot.y],[x,y]],fastReel ? "#a9f2df" : "#edd098",2);
+    if (fastReel && motion) {
+      ctx.save();
+      ctx.setLineDash([6,9]);
+      ctx.lineDashOffset = twinkle * 90;
+      path(ctx,[[pivot.x,pivot.y],[x,y]],"#f2fffb",2);
+      ctx.restore();
+    }
+    if (cargo) drawOre(cargo,x + dx * cargo.r * .6,y + dy * cargo.r * .6);
+    if (tossedRock && motion) {
+      const { ore, x, y, vx, vy, age } = tossedRock;
+      ctx.save();
+      ctx.globalAlpha = 1 - age / .7;
+      drawOre(ore,x + vx * age,y + vy * age + 320 * age ** 2,age * vx / 22);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(-angle);
+    for (const side of [-1,1]) {
+      const prong = [[0,-2],[side*(7+claw*5),4],[side*(8+claw*6),10],[side*(3+claw*8),13+claw*2]];
+      path(ctx,prong,"#372b23",5);
+      path(ctx,prong,"#ebd6ad",2.5);
+    }
+    oval(ctx,0,0,3,3,"#edbb6c");
+    ctx.restore();
+    if (doublePending) {
+      const radius = 16 + (motion ? 3 * Math.sin(twinkle * 7) : 0);
+      ctx.beginPath();
+      ctx.arc(x,y + 5,radius,0,Math.PI * 2);
+      ctx.strokeStyle = doubleColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    drawEffects();
+    for (const bit of debris) {
+      ctx.globalAlpha = Math.min(1, bit.life / .3);
+      ctx.fillStyle = bit.color;
+      ctx.fillRect(bit.x - bit.size / 2,bit.y - bit.size / 2,bit.size,bit.size);
+    }
+    ctx.globalAlpha = 1;
+    if (popup) {
+      ctx.save();
+      const grow = motion ? 1 + Math.max(0, popup.life - .8) * 1.6 : 1;
+      const fontSize = Math.max(24, Math.min(60, 12 * width / ui.mine.clientWidth));
+      ctx.font = `800 ${Math.round(fontSize * grow)}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = popup.color;
+      ctx.strokeStyle = "#3d2c22";
+      ctx.lineWidth = 4;
+      const rise = reducedMotion.matches ? 0 : (1 - popup.life) * 25;
+      ctx.strokeText(popup.text,550,112-rise);
+      ctx.fillText(popup.text,550,112-rise);
+      ctx.restore();
+    }
+    for (const coin of confetti) {
+      ctx.save();
+      ctx.translate(coin.x,coin.y);
+      ctx.scale(Math.cos(coin.spin) || .01,1);
+      oval(ctx,0,0,12,12,coin.gem ? "#4fa89c" : "#b8692c");
+      oval(ctx,0,0,9,9,coin.gem ? "#89e0cf" : "#f4bf62");
+      oval(ctx,-2.5,-2.5,3.5,3.5,coin.gem ? "#e6fff7" : "#fff0b0");
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function frame(now) {
+    if (status === "playing") {
+      let elapsed = Math.max(0, (now - last) / 1000);
+      while (elapsed > 0 && status === "playing") {
+        const dt = Math.min(elapsed, 1 / 60);
+        step(dt);
+        elapsed -= dt;
+      }
+      updateHUD();
+      draw();
+    } else if ((status === "clear" || status === "won") &&
+               (confetti.length || effects.length || debris.length || popup || tossedRock || shake)) {
+      const dt = Math.min(.05, Math.max(0, (now - last) / 1000));
+      advanceEffects(dt);
+      for (const coin of confetti) {
+        coin.x += coin.vx * dt;
+        coin.y += coin.vy * dt;
+        coin.spin += coin.spinRate * dt;
+      }
+      confetti = confetti.filter(coin => coin.y < height + 20);
+      draw();
+    }
+    last = now;
+    requestAnimationFrame(frame);
+  }
+
+  reset();
+  draw();
+  requestAnimationFrame(frame);
+</script>
+</html>

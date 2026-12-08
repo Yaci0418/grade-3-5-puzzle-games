@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小丑牌 · 迷你版</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:radial-gradient(ellipse at 60% 40%,#3d7d5c 0%,#24533d 55%,#14301f 100%);color:#fff;height:100vh;overflow:hidden;user-select:none}
+#root{position:absolute;left:50%;top:50%;width:1280px;height:800px;transform-origin:center center}
+#app{display:flex;height:100%;padding:14px;gap:14px}
+small{font-size:.75em;opacity:.8}
+.c{color:#4aa3ff;font-weight:800}.m{color:#ff5a4e;font-weight:800}.x{color:#ff5a4e;font-weight:900}.g{color:#ffcc33;font-weight:800}
+.r1{--rc:#2f7de1}.r2{--rc:#3aa55c}.r3{--rc:#e0453a}
+
+/* 侧栏 */
+#side{width:250px;flex-shrink:0;background:rgba(18,26,30,.88);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.blind-box{border-radius:10px;padding:10px;text-align:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+#blindName{font-size:22px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+#blindEffect{font-size:13px;margin:4px 0;opacity:.95}
+.target-row{background:rgba(0,0,0,.3);border-radius:8px;padding:6px;margin-top:6px;font-size:13px}
+#target{font-size:24px;color:#ff6b5e;display:block}
+#reward{color:#ffcc33;font-weight:900}
+.round-score{background:rgba(0,0,0,.35);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+#roundScore{font-size:24px}
+.hand-info{background:rgba(0,0,0,.35);border-radius:10px;padding:10px;text-align:center}
+#handName{font-size:18px;font-weight:900;min-height:28px}
+#handName .total{font-size:26px;color:#fff;text-shadow:0 0 12px #ffcc33}
+.cm{display:flex;align-items:center;gap:6px;margin-top:6px}
+.cm span.box{flex:1;border-radius:8px;padding:6px 4px;font-size:24px;font-weight:900;transition:background .2s;overflow:hidden;white-space:nowrap}
+#chips{background:#2f7de1;text-align:right}
+#mult{background:#e0453a;text-align:left}
+.cm .xx{font-size:22px;font-weight:900;color:#ff5a4e}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:rgba(0,0,0,.35);border-radius:10px;padding:6px;text-align:center;font-size:12px}
+.stat b{display:block;font-size:24px}
+.stat.wide{grid-column:span 2}
+.blue-t{color:#4aa3ff}.red-t{color:#ff5a4e}
+.side-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.side-btns .span2,.save-tip{grid-column:span 2}
+.save-tip{font-size:12px;opacity:.6;text-align:center}
+
+/* 按钮 */
+.btn{border:none;border-radius:9px;padding:12px 28px;font-size:18px;font-weight:900;color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.45);font-family:inherit;background:#555}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.blue{background:#2f7de1}.btn.red{background:#e0453a}.btn.orange{background:#e8902a}.btn.green{background:#3aa55c}.btn.gray{background:#4a5560}
+.btn.small{padding:6px 12px;font-size:14px}
+
+/* 主区 */
+main{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+#jokerBar{height:160px;background:rgba(0,0,0,.25);border-radius:12px;display:flex;align-items:center;padding:8px 14px;gap:8px;position:relative;z-index:5}
+#jokers{flex:1;display:flex;gap:8px;justify-content:center;align-items:center}
+#consum{display:flex;gap:8px;align-items:center;height:100%;padding-left:12px;border-left:2px dashed rgba(255,255,255,.15)}
+#consum .joker,#consum .skill-slot{width:76px;height:128px}
+#consum .skill-slot{border:2px dashed rgba(255,211,107,.38);border-radius:10px;display:grid;place-items:center;text-align:center;color:#ffd36b;font-size:12px}
+#consum .joker:nth-child(n+3) .tip{left:auto;right:0;transform:none}
+.slotcount{font-size:14px;opacity:.8;width:28px;text-align:center}
+.empty{opacity:.5;font-size:15px}
+.joker{width:92px;height:128px;border-radius:10px;background:linear-gradient(160deg,#fffaf0,#efd9a8);color:#333;border:3px solid var(--rc);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 4px;box-shadow:0 5px 0 rgba(0,0,0,.35);cursor:pointer;transition:transform .15s;flex-shrink:0}
+.joker:hover{transform:translateY(-4px)}
+.joker.skillc{background:linear-gradient(160deg,#8a4b16,#d9952f);color:#fff;--rc:#ffd36b}
+.joker.skillc .jtag{color:#5a3000;font-weight:800}
+.joker .jname{font-size:13px;font-weight:900;text-align:center;line-height:1.15}
+.joker .jicon{font-size:42px;line-height:1}
+.joker .jtag{font-size:11px;color:#fff;background:var(--rc);border-radius:5px;padding:1px 6px}
+.joker .tip{display:none;position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:210px;background:#1d2529;color:#fff;border:2px solid var(--rc);border-radius:10px;padding:10px;font-size:14px;line-height:1.5;z-index:30;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:default}
+.joker .tip b{display:block;font-size:16px;margin-bottom:4px}
+#jokerBar .joker:hover .tip,#jokerBar .joker.open .tip{display:block}
+#jokerBar .joker.open .tip{top:calc(100% + 52px)}
+.jact{position:absolute;bottom:-44px;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:31}
+.jact .btn{padding:6px 8px;font-size:13px;white-space:nowrap}
+
+#stage{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+#playArea{flex:1;display:flex;justify-content:center;align-items:center;gap:12px;min-height:150px}
+#handRow{display:flex;align-items:flex-end;justify-content:center;gap:26px;padding-top:30px}
+#hand{display:flex;justify-content:center;min-height:132px;padding:0 10px}
+#deckPile{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+#controls{display:flex;justify-content:center;align-items:center;gap:22px;padding:16px 0 6px}
+.sortbox{background:rgba(0,0,0,.3);border-radius:9px;padding:6px 10px;text-align:center;font-size:12px}
+.sortbox div:last-child{display:flex;gap:6px;margin-top:4px}
+
+/* 扑克牌 */
+.card{width:84px;height:120px;background:#f6f2e9;border-radius:9px;color:#222;position:relative;box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .15s;cursor:pointer;margin:0 -3px;flex-shrink:0;border:1px solid #d8d0bf}
+.card.red{color:#d23a3a}
+.card .tl,.card .br{position:absolute;font-weight:900;font-size:17px;line-height:1;text-align:center}
+.card .tl{top:6px;left:7px}.card .br{bottom:6px;right:7px;transform:rotate(180deg)}
+.card .mid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px}
+.card .mid .face{font-size:38px;font-weight:900;border:2px solid currentColor;border-radius:8px;padding:4px 8px;line-height:1}
+.card .etag{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;background:rgba(0,0,0,.72);color:#fff;border-radius:4px;padding:0 5px;white-space:nowrap}
+.card .xtag{position:absolute;top:5px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;background:#2f7de1;color:#fff;border-radius:4px;padding:0 4px}
+.card.e-bonus{background:linear-gradient(#e3eeff,#b9d3ff)}
+.card.e-mult{background:linear-gradient(#ffe6e2,#ffbdb5)}
+.card.e-glass{background:linear-gradient(135deg,rgba(235,247,255,.8),rgba(170,210,240,.65));border-color:#9fd3ff}
+.card.e-steel{background:linear-gradient(135deg,#e4e8ec,#959fa9)}
+.card.e-gold{background:linear-gradient(135deg,#fff0b3,#e2b23a)}
+.card.e-lucky{background:linear-gradient(#e6f8e2,#b9e6b1)}
+.card.e-wild{border:3px solid transparent;background:linear-gradient(#f6f2e9,#f6f2e9) padding-box,linear-gradient(90deg,#e0453a,#e8902a,#ffcc33,#3aa55c,#2f7de1,#9b59b6) border-box}
+#hand .card:hover{transform:translateY(-10px)}
+#hand .card.sel{transform:translateY(-30px)}
+.card.debuff::after{content:"✕";position:absolute;inset:0;background:rgba(60,0,0,.45);border-radius:9px;display:flex;align-items:center;justify-content:center;color:#ff3b30;font-size:60px;font-weight:900}
+#playArea .card{cursor:default}
+#playArea .card.scoring{transform:translateY(-18px)}
+#playArea .card.dim{opacity:.55}
+.card.back{background:repeating-linear-gradient(45deg,#c0392b 0 6px,#a93226 6px 12px);border:4px solid #f6f2e9;cursor:default}
+.pop{animation:pop .3s}
+@keyframes pop{50%{scale:1.16;rotate:-4deg}}
+
+.float{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:20px;padding:2px 9px;border-radius:7px;pointer-events:none;animation:floatUp 1s forwards;z-index:60;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.float.c{background:#2f7de1;color:#fff}.float.m{background:#e0453a;color:#fff}.float.x{background:#b0207a;color:#fff}.float.g{background:#d4a017;color:#fff}.float.debuff{background:#333;color:#ff6b5e}
+@keyframes floatUp{0%{opacity:0;margin-top:12px}15%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-34px}}
+
+/* 面板 */
+.panel{background:rgba(18,26,30,.92);border-radius:16px;padding:22px 28px;box-shadow:0 8px 0 rgba(0,0,0,.35);margin:auto}
+.panel h2{text-align:center;font-size:26px;margin-bottom:14px}
+.blinds{display:flex;gap:22px;margin:auto;align-items:stretch}
+.blind-card{width:220px;background:rgba(18,26,30,.92);border-radius:14px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 0 rgba(0,0,0,.35);opacity:.55}
+.blind-card.active{opacity:1;transform:translateY(-10px);outline:3px solid #ffcc33}
+.blind-card .bname{border-radius:8px;padding:8px;font-size:20px;font-weight:900}
+.blind-card .chip{width:70px;height:70px;border-radius:16px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:30px;border:2px solid rgba(255,255,255,.4)}
+.blind-card .tgt{font-size:26px;font-weight:900;color:#ff6b5e}
+.blind-card .beff{background:rgba(255,255,255,.08);border-radius:8px;padding:8px;font-size:14px;min-height:40px}
+.blind-card .status{margin-top:auto;font-weight:800;opacity:.8}
+.cash-row{display:flex;justify-content:space-between;gap:40px;font-size:17px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.15)}
+.cash-row b{color:#ffcc33}
+.panel .btn.full{width:100%;margin-top:16px}
+.shop{display:flex;flex-direction:column;gap:16px;margin:auto;width:min(880px,100%)}
+.shop-items{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.shop-item{background:rgba(0,0,0,.3);border-radius:12px;padding:10px;width:184px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.shop-item .price{background:#d4a017;border-radius:7px;padding:2px 10px;font-weight:900}
+.shop-item .sdesc{font-size:13px;text-align:center;line-height:1.5;min-height:58px}
+.shop-item.sold{opacity:.35}
+.shop-actions{display:flex;justify-content:center;gap:16px}
+.planet{width:92px;height:128px;border-radius:10px;background:linear-gradient(160deg,#3c2a7a,#6a3fb5);border:3px solid #b89cff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 4px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.planet .jname{font-size:13px;font-weight:900}.planet .jicon{font-size:42px}
+.planet .jtag{font-size:11px;background:#b89cff;color:#2a1a5a;border-radius:5px;padding:1px 6px;font-weight:800}
+
+#overlay{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:100}
+#overlay.hidden,.hidden{display:none!important}
+#overlay .panel{max-width:640px;max-height:776px;overflow:auto}
+#overlay .panel.wide{max-width:980px;padding:16px 24px}
+.mc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:27px;height:35px;background:#f6f2e9;color:#222;border-radius:4px;font-size:12px;font-weight:900;line-height:1.1;margin:0 1px;box-shadow:0 2px 0 rgba(0,0,0,.35);vertical-align:middle}
+.mc.red{color:#d23a3a}
+.mc.off{opacity:.3}
+.info-table td,.info-table th{padding:3px 8px}
+#panel.wide h2{margin-bottom:8px}
+.info-table td.hn{text-align:left;white-space:nowrap}
+.info-table td.hn small{display:block;opacity:.7;font-size:12px;white-space:normal;max-width:210px}
+.legend{text-align:center;font-size:13px;opacity:.85;margin:-6px 0 8px}
+.explain{display:flex;gap:12px;margin-top:12px}
+.explain>div{flex:1;background:rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.7}
+.explain h3{font-size:15px;margin-bottom:4px;color:#ffcc33}
+.tabs{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+.col-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.col-h{grid-column:1/-1;font-weight:900;font-size:16px;margin-top:6px;color:var(--rc)}
+.col-item{display:flex;gap:8px;align-items:flex-start;background:rgba(255,255,255,.06);border-radius:8px;padding:8px;font-size:13px;line-height:1.45;border-left:4px solid var(--rc,#888)}
+.col-item .ci{font-size:28px;line-height:1;flex-shrink:0}
+.col-item .cd{opacity:.92}
+.col-item.enh{align-items:center}
+.col-item.enh .card{margin:0;cursor:default;transform:scale(.8)}
+#overlay p,#overlay li{font-size:15px;line-height:1.65}
+#overlay ul{padding-left:20px;margin:8px 0}
+#overlay h1{text-align:center;font-size:34px;margin-bottom:10px}
+h1.lose{color:#ff5a4e}h1.win{color:#ffcc33}
+.btn-row{display:flex;gap:12px;justify-content:center;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:6px 10px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}
+#toast{position:absolute;top:30%;left:50%;transform:translateX(-50%);background:#1d2529;border:2px solid #ffcc33;border-radius:10px;padding:10px 20px;font-size:17px;font-weight:800;z-index:120;pointer-events:none;transition:opacity .3s;max-width:700px;text-align:center}
+/* 方格桌垫、印章和挑战票 */
+:root{
+  --ink:#182d47;--desk:#254e67;--paper:#fff9eb;--mint:#9ce7ce;--sun:#ffcf69;
+  --grid:linear-gradient(#c3e8f215 1px,transparent 1px),linear-gradient(90deg,#c3e8f215 1px,transparent 1px);
+}
+body{background:#183448;color:var(--paper);font-variant-numeric:tabular-nums}
+#app{background:var(--desk);border-radius:18px}
+#side,#jokerBar,.panel{background:var(--ink);box-shadow:0 4px 0 #102638;border:1px solid #769aab55}
+#side{border-radius:15px;gap:8px}
+.game-mark{font-size:23px;font-weight:900;display:flex;align-items:center;gap:10px;padding:0 5px 3px;letter-spacing:.08em}
+.game-mark i{width:20px;height:25px;background:var(--sun);color:var(--ink);box-shadow:-4px 2px 0 var(--mint);border:2px solid var(--ink);border-radius:3px;transform:rotate(9deg);font:900 17px/22px Georgia;text-align:center}
+.blind-box{background:#2a445c;border-left:5px solid var(--accent,var(--sun));box-shadow:none}
+#blindName{font-size:20px;text-shadow:none}
+#target,.cash-row b,#reward,.g{color:var(--sun)}
+.round-score,.hand-info,.stat,.target-row{background:#11263b}
+.round-score{position:relative;padding-bottom:13px;overflow:hidden}
+.score-track{position:absolute;bottom:0;left:0;width:100%;height:4px;background:#385267}
+.score-track i{display:block;width:100%;height:100%;transform-origin:left;background:var(--mint);transition:transform .35s}
+#chips{background:#276aa4}#mult{background:#a33957}
+#handName .total{color:var(--sun);text-shadow:none}
+.blue-t,.c{color:#8dcaff}.red-t,.m,.x{color:#ffa4aa}
+.btn{border:1px solid #ffffff30;box-shadow:0 3px 0 #102639;transition:filter .14s,translate .14s}
+.btn:hover:enabled{filter:brightness(1.1);translate:0 -1px}
+.btn:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.btn.blue{background:#2868a3}.btn.red{background:#a23453}.btn.orange{background:var(--sun);color:var(--ink)}
+.btn.green{background:#96ddc5;color:#132e3c}.btn.gray{background:#385469}
+#jokerBar{background:#203e53}
+#consum .skill-slot{color:#cee6e2;border-color:#7fa4ad80;background:#203949}
+.empty{opacity:.82}.save-tip{opacity:.8}
+#stage{border:1px solid #8dc3d266;border-radius:17px;background-color:#2b586e;background-image:var(--grid);background-size:24px 24px}
+#playArea{position:relative}
+#playArea:empty::before{content:attr(data-hint);font-weight:700;font-size:17px;color:#dfedf2;border:1px dashed #a0c4cd80;border-radius:8px;padding:10px 20px}
+.hand-result{position:absolute;bottom:calc(50% + 88px);padding:5px 16px;background:var(--sun);color:var(--ink);border:2px solid var(--ink);border-radius:6px;box-shadow:2px 3px 0 var(--ink);font-size:22px;font-weight:900;transform:rotate(-3deg);animation:stamp-in .22s ease-out}
+@keyframes stamp-in{from{opacity:0;scale:1.28;rotate:-5deg}to{opacity:1;scale:1;rotate:0deg}}
+#controls{padding-bottom:18px}
+.card{box-shadow:0 4px 0 #183348,0 6px 10px #12273955;color:var(--ink)}
+.card.red{color:#ae304b}.card .mid{font-family:Georgia,"PingFang SC",serif}
+.card.back{background-color:#2c6676;background-image:repeating-linear-gradient(45deg,transparent 0 7px,#a0e5cf55 7px 9px),repeating-linear-gradient(-45deg,transparent 0 7px,#a0e5cf55 7px 9px);box-shadow:2px 3px 0 #bac7bf,4px 6px 0 #254052}
+#hand .card.sel,#playArea .card.scoring{outline:3px solid var(--sun);box-shadow:0 5px 0 #69532a,0 9px 18px #182c4170}
+.joker{background:radial-gradient(ellipse at center,#fff9ea 30%,#eae3ce);color:var(--ink)}
+.joker.skillc{background:#ffdd8f;color:var(--ink);--rc:#c28d3c}
+.joker.skillc .jtag{background:#765326;color:#fff6de}
+#jokerBar .joker.open,#jokerBar .joker:hover{z-index:8}
+.joker .tip,#toast{background:#192f46}
+.challenge-page{margin:auto;width:min(800px,94%);padding:24px 0}
+.challenge-page h1{font-size:30px;letter-spacing:.04em;margin:0 0 18px}
+.blinds{gap:16px}
+.blind-card{flex:1;min-width:0;position:relative;align-items:stretch;background:var(--paper);color:var(--ink);border-radius:14px;padding:0 16px 17px;gap:8px;opacity:1;box-shadow:0 5px 0 #183348}
+.blind-card.active{outline:3px solid var(--sun);outline-offset:3px;transform:none}
+.ticket-art{position:relative;height:105px;margin:0 -16px 4px;border-radius:14px 14px 0 0;overflow:hidden;background-color:var(--tint);background-image:repeating-linear-gradient(-48deg,transparent 0 13px,#ffffff40 13px 15px);color:var(--stamp)}
+.ticket-art i{position:absolute;top:19px;left:50%;width:48px;height:68px;border:2px solid currentColor;border-radius:6px;background:var(--paper);box-shadow:2px 3px 0 currentColor;display:grid;place-items:center;font:900 32px/1 Georgia,"Apple Color Emoji",serif}
+.ticket-art i:first-child{transform:translateX(-78%) rotate(-17deg)}
+.ticket-art i:last-child{transform:translateX(-18%) rotate(12deg)}
+.blind-card .bname{color:var(--stamp);font-size:19px;padding:0}
+.blind-card .tgt{color:var(--ink);font-size:32px}
+.blind-card .g{color:inherit}.blind-card .beff{background:#eae6db;color:#334658;font-size:13px}
+.ticket-foot{position:relative;border-top:2px dashed #b2bdba;padding-top:12px;margin-top:auto}
+.ticket-foot::before,.ticket-foot::after{content:"";position:absolute;top:-8px;background:#2b586e;width:13px;height:13px;border-radius:50%}
+.ticket-foot::before{left:-23px}.ticket-foot::after{right:-23px}
+.ticket-foot .btn{width:100%;font-size:16px;padding:9px}.ticket-foot .status{padding:9px}
+.shop-item{background:#263f55;border:1px solid #59778b}
+.shop-item .price{background:var(--sun);color:var(--ink)}.cash-row{padding:9px 0}
+.cash-row b{flex-shrink:0;white-space:nowrap}
+#overlay{background:#10263bcc}
+.quick-start{display:flex;gap:16px;align-items:center;margin:8px 0 18px;padding:14px 16px;border-radius:10px;background:#254b60}
+.quick-start .mc{width:34px;height:46px;font-size:16px}.quick-start .mc:first-child{transform:rotate(-8deg)}
+.quick-start .mc:last-child{transform:rotate(7deg)}.quick-start .sample{white-space:nowrap}
+#panel details{margin-top:10px}#panel summary{cursor:pointer;color:var(--mint);font-weight:bold;padding:5px 0}
+.celebration{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;z-index:2}
+.celebration i{position:absolute;top:-12px;width:9px;height:14px;animation:paper-fall 1050ms ease-in both}
+@keyframes paper-fall{to{transform:translate(var(--drift),280px) rotate(var(--turn));opacity:0}}
+@media(max-width:720px) and (orientation:portrait){
+  body{height:auto;overflow:auto}
+  #root{position:relative;left:auto;top:auto;width:100%;height:auto;min-height:100dvh}
+  #app{min-height:100dvh;padding:8px;gap:8px;display:flex;flex-direction:column;border-radius:0}
+  #side{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
+  .game-mark{font-size:18px;grid-column:1/-1}
+  .blind-box{grid-row:2/4;padding:6px}#blindName{font-size:16px}.target-row{margin-top:3px;padding:3px}
+  #target,#roundScore{font-size:19px}.round-score,.hand-info{padding:4px 8px 7px}
+  #handName{min-height:17px;font-size:14px}.cm{margin-top:2px}.cm span.box{font-size:16px;padding:2px 4px}
+  .stats{grid-column:1/-1;grid-template-columns:repeat(5,1fr);gap:3px}.stat,.stat.wide{grid-column:auto;padding:3px}.stat b{font-size:16px}
+  .side-btns{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+  .side-btns .btn{font-size:12px;padding:6px}.save-tip{display:none}
+  main{gap:8px}#jokerBar{display:grid;grid-template-columns:minmax(0,1fr) 28px;height:auto;gap:5px;padding:6px}
+  #jokers,#consum{justify-content:flex-start;gap:4px;padding:0;border:0}
+  #jokers .empty{font-size:12px}
+  #jokerBar .joker,#consum .skill-slot{width:calc((100% - 16px)/5);height:49px;border-width:2px;padding:3px;justify-content:center}
+  #jokerBar .jicon{font-size:18px}#jokerBar .jname{font-size:11px}#jokerBar .jtag{display:none}
+  #jokerBar .joker.open{position:static;transform:none}
+  #jokerBar .joker:not(.open) .tip{display:none}
+  #jokerBar .open .tip,#consum .joker.open .tip{left:8px;right:8px;top:calc(100% + 40px);width:auto;transform:none}
+  #jokerBar .open .jact{bottom:auto;top:100%}
+  #stage{min-height:270px}
+  .challenge-page{width:100%;padding:14px}.challenge-page h1{font-size:22px;margin-bottom:12px}
+  .blinds{flex-direction:column;gap:10px}
+  .blind-card{display:grid;grid-template-columns:62px 1fr 1fr;align-items:center;padding:10px;gap:4px 8px}
+  .ticket-art{grid-row:1/4;height:100%;margin:0;border-radius:8px}.ticket-art i{width:30px;height:44px;font-size:23px;top:22%}
+  .blind-card .bname,.blind-card .beff{grid-column:2/4}.blind-card .bname{font-size:16px}
+  .blind-card .tgt{display:inline;font-size:18px;margin-left:4px}.blind-card>div{font-size:12px}
+  .blind-card .beff{min-height:0;padding:3px}.ticket-foot{grid-column:1/-1;padding-top:6px}
+  .ticket-foot::before{left:-17px}.ticket-foot::after{right:-17px}.ticket-foot .status{padding:2px}
+  #playArea{min-height:125px;gap:4px}#playArea:empty::before{font-size:13px}
+  .hand-result{bottom:3px;font-size:14px;padding:2px 12px}
+  #handRow{padding:24px 6px 0;gap:5px;align-items:center}
+  #hand{flex:1;min-width:0;min-height:76px;padding:0 0 0 2px;justify-content:flex-start}
+  #stage .card{width:46px;height:68px}.card .mid{font-size:26px}.card .mid .face{font-size:20px;padding:2px}
+  .card .tl,.card .br{font-size:11px}.card .tl{top:3px;left:3px}.card .br{bottom:3px;right:3px}
+  #hand .card{flex:1 1 46px;min-width:0;max-width:46px;margin:0}.card .etag,.card .xtag{font-size:8px}
+  #hand .card.sel{transform:translateY(-16px)}#deckPile{font-size:10px}
+  #deckPile .card{width:32px;height:48px}#controls{gap:9px;padding:8px}
+  #controls>.btn{font-size:16px;padding:9px 16px}.sortbox{padding:3px 6px}
+  .panel,.shop{padding:14px;max-width:100%}.shop-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .shop-item{width:auto}.shop-actions{gap:8px}.shop-actions .btn{font-size:14px;padding:9px}
+  .cash-row{gap:12px;font-size:14px}#overlay{position:fixed;padding:8px}#overlay .panel{max-height:94dvh;max-width:100%}
+  .col-grid{grid-template-columns:1fr}.info-table td,.info-table th{padding:2px;font-size:12px}.explain{flex-direction:column}
+  #toast{position:fixed;top:18px;width:max-content;max-width:92%;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
+</head>
+<body>
+<div id="root">
+<div id="app">
+  <aside id="side">
+    <div class="game-mark"><i aria-hidden="true">♣</i>小丑牌</div>
+    <div class="blind-box" id="blindBox">
+      <div id="blindName">练习挑战</div>
+      <div id="blindEffect"></div>
+      <div class="target-row">至少得分<b id="target">300</b>奖励 <span id="reward">3 积分</span></div>
+    </div>
+    <div class="round-score"><span>本轮得分</span><b id="roundScore">0</b><span class="score-track" aria-hidden="true"><i id="scoreFill"></i></span></div>
+    <div class="hand-info">
+      <div id="handName">&nbsp;</div>
+      <div class="cm"><span class="box" id="chips">0</span><span class="xx">×</span><span class="box" id="mult">0</span></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>出牌</span><b id="hands" class="blue-t">4</b></div>
+      <div class="stat"><span>弃牌</span><b id="discards" class="red-t">3</b></div>
+      <div class="stat wide"><span>可用积分</span><b id="money" class="g">4</b></div>
+      <div class="stat"><span>关卡</span><b id="ante">1/8</b></div>
+      <div class="stat"><span>回合</span><b id="round">1</b></div>
+    </div>
+    <div class="side-btns">
+      <button class="btn orange small" data-act="info">牌型等级</button>
+      <button class="btn orange small" data-act="collection">图鉴</button>
+      <button class="btn gray small" data-act="speed" id="speedBtn">速度 ×1</button>
+      <button class="btn gray small" data-act="help">玩法说明</button>
+      <button class="btn red small span2" data-act="restart">重新开始</button>
+      <div class="save-tip">💾 进度自动保存</div>
+    </div>
+  </aside>
+  <main>
+    <div id="jokerBar"><div id="jokers"></div><div class="slotcount" id="jokerCount">0/5</div><div id="consum" aria-label="技能槽"></div><div class="slotcount" id="consumCount"></div></div>
+    <div id="stage"></div>
+  </main>
+</div>
+<div id="overlay" class="hidden"><div class="panel" id="panel"></div></div>
+<div id="toast" class="hidden"></div>
+</div>
+<script>
+// ================= 基础数据 =================
+const SUITS = ['♠','♥','♣','♦'];
+const SUIT_NAME = {'♠':'黑桃','♥':'红桃','♣':'梅花','♦':'方块'};
+const RED_SUITS = new Set(['♥','♦']);
+const RANKS = [2,3,4,5,6,7,8,9,10,11,12,13,14];
+const rankLabel = r => ({11:'J',12:'Q',13:'K',14:'A'})[r] || String(r);
+const rankChips = r => r === 14 ? 11 : r >= 11 ? 10 : r;
+const isFace = r => r >= 11 && r <= 13;
+
+const HANDS = {
+  straight_flush:{name:'同花顺', chips:100, mult:8, lc:40, lm:4},
+  four:          {name:'四条',   chips:60,  mult:7, lc:30, lm:3},
+  full_house:    {name:'葫芦',   chips:40,  mult:4, lc:25, lm:2},
+  flush:         {name:'同花',   chips:35,  mult:4, lc:15, lm:2},
+  straight:      {name:'顺子',   chips:30,  mult:4, lc:30, lm:3},
+  three:         {name:'三条',   chips:30,  mult:3, lc:20, lm:2},
+  two_pair:      {name:'两对',   chips:20,  mult:2, lc:20, lm:1},
+  pair:          {name:'对子',   chips:10,  mult:2, lc:15, lm:1},
+  high:          {name:'高牌',   chips:5,   mult:1, lc:10, lm:1},
+};
+const HAND_ORDER = Object.keys(HANDS);
+const PLANETS = {high:['冥王星','🌑'], pair:['水星','☿️'], two_pair:['天王星','🔵'], three:['金星','🌕'], straight:['土星','🪐'], flush:['木星','🟠'], full_house:['地球','🌍'], four:['火星','🔴'], straight_flush:['海王星','🔷']};
+const RARITY = {1:'普通', 2:'罕见', 3:'稀有'};
+const ENH = {
+  bonus:{name:'加成牌', tag:'+30', desc:'计分时 +30 基础分'},
+  mult: {name:'倍率牌', tag:'+4',  desc:'计分时 +4 倍率'},
+  glass:{name:'玻璃牌', tag:'×2',  desc:'计分时 ×2 倍率，之后有 1/4 概率碎掉'},
+  steel:{name:'钢铁牌', tag:'×1.5', desc:'留在手中时 ×1.5 倍率'},
+  gold: {name:'黄金牌', tag:'+3 积分', desc:'回合结束时还留在手中，获得 3 积分'},
+  lucky:{name:'幸运牌', tag:'🍀',  desc:'计分时 1/5 概率 +20 倍率，1/15 概率获得 20 积分'},
+  wild: {name:'万能牌', tag:'万能', desc:'可以当作任何花色'},
+};
+
+const C = v => `<span class="c">+${v}</span> 基础分`;
+const M = v => `<span class="m">+${v}</span> 倍率`;
+const X = v => `<span class="x">×${v}</span> 倍率`;
+const XP = v => `<span class="x">+×${v}</span> 倍率`;
+const P = v => `<span class="g">+${fmtPoints(v)}</span>`;
+
+// ================= 工具 =================
+const $ = s => document.querySelector(s);
+const rand = n => Math.floor(Math.random() * n);
+const pick = a => a[rand(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmt = n => Math.floor(n).toLocaleString('en-US');
+const fmtX = x => String(Math.round(x * 100) / 100);
+const fmtM = n => Number.isInteger(n) ? fmt(n) : (Math.round(n * 10) / 10).toLocaleString('en-US');
+const fmtPoints = n => `${fmt(n)} 积分`;
+const has = id => G.jokers.some(j => j.def.id === id);
+const countDeck = f => G.fullDeck.filter(f).length;
+let uidc = 0;
+let toastTimer;
+function toast(msg){ const t = $('#toast'); t.innerHTML = msg; t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 1800); }
+function showOverlay(html, cls = ''){ const p = $('#panel'); p.className = 'panel ' + cls; p.innerHTML = html; p.scrollTop = 0; $('#overlay').classList.remove('hidden'); }
+function hideOverlay(){ $('#overlay').classList.add('hidden'); }
+
+// 万能牌算任何花色；有污损小丑时红色两花色互通、黑色两花色互通
+function isSuit(c, s){
+  if (c.enh === 'wild') return true;
+  if (has('smeared')) return RED_SUITS.has(c.suit) === RED_SUITS.has(s);
+  return c.suit === s;
+}
+
+// ================= 小丑牌 =================
+const suitJoker = (id, name, suit, icon) => ({id, name, icon, rarity:1, cost:5,
+  desc:() => `每张计分的${suit}${SUIT_NAME[suit]}牌 ${M(3)}`,
+  card:c => isSuit(c, suit) ? {mult:3} : null});
+const typeMult = (id, name, type, v, icon) => ({id, name, icon, rarity:1, cost:4,
+  desc:() => `打出的牌包含<b>${HANDS[type].name}</b>时 ${M(v)}`,
+  hand:ctx => ctx.ev.contains.has(type) ? {mult:v} : null});
+const typeChips = (id, name, type, v, icon) => ({id, name, icon, rarity:1, cost:4,
+  desc:() => `打出的牌包含<b>${HANDS[type].name}</b>时 ${C(v)}`,
+  hand:ctx => ctx.ev.contains.has(type) ? {chips:v} : null});
+const typeX = (id, name, type, v, icon) => ({id, name, icon, rarity:3, cost:8,
+  desc:() => `打出的牌包含<b>${HANDS[type].name}</b>时 ${X(v)}`,
+  hand:ctx => ctx.ev.contains.has(type) ? {xmult:v} : null});
+const growing = (j, key) => j.s[key] ? {[key === 'x' ? 'xmult' : key]:j.s[key]} : null;
+
+// 钩子：card 计分牌 / retrigger 再触发次数 / held 留在手中的牌 / hand 整手结算
+// beforePlay / afterPlay / onDiscard / roundEnd(返回积分) / onRoundEnd / onBlindStart / onPlanet
+const JOKERS = [
+  {id:'soloist', name:'独奏家', icon:'🎻', rarity:1, cost:4,
+    desc:() => `只打出 1 张牌时 ${C(45)}`, hand:ctx => ctx.played.length === 1 ? {chips:45} : null},
+  {id:'pocket', name:'袖中王牌', icon:'🧥', rarity:1, cost:5,
+    desc:() => `手中每留 1 张 A ${C(25)}`, held:c => c.rank === 14 ? {chips:25} : null},
+  {id:'kiln', name:'窑工', icon:'🏺', rarity:2, cost:6,
+    desc:() => `每张参与计分的增强牌 ${M(6)}`, card:c => c.enh ? {mult:6} : null},
+  {id:'curator', name:'收藏家', icon:'🖼️', rarity:2, cost:6,
+    desc:() => `回合结束时，技能槽里每张卡 ${P(2)}`, roundEnd:() => 2 * G.consum.length},
+  {id:'encore', name:'返场', icon:'🎙️', rarity:2, cost:6,
+    desc:() => '本回合已打过该牌型时，最后一张计分牌再触发一次',
+    retrigger:(c, ctx) => ctx.seen && c === ctx.ev.scoring.at(-1) ? 1 : 0},
+  {id:'quartet', name:'四重奏', icon:'🎼', rarity:3, cost:8,
+    desc:() => `有效计分牌的牌面花色凑齐四种时 ${X(3)}`,
+    hand:ctx => new Set(ctx.ev.scoring.filter(c => !isDebuffed(c)).map(c => c.suit)).size === 4 ? {xmult:3} : null},
+  {id:'joker', name:'小丑', icon:'🃏', rarity:1, cost:2, desc:() => M(4), hand:() => ({mult:4})},
+  suitJoker('greedy', '方块小丑', '♦', '♦️'),
+  suitJoker('lusty', '红桃小丑', '♥', '♥️'),
+  suitJoker('wrathful', '黑桃小丑', '♠', '♠️'),
+  suitJoker('gluttonous', '梅花小丑', '♣', '♣️'),
+  typeMult('jolly', '开心小丑', 'pair', 8, '😄'),
+  typeMult('zany', '古怪小丑', 'three', 12, '🤪'),
+  typeMult('mad', '疯狂小丑', 'two_pair', 10, '😵'),
+  typeMult('crazy', '狂野小丑', 'straight', 12, '🌀'),
+  typeMult('droll', '滑稽小丑', 'flush', 10, '😏'),
+  typeChips('sly', '狡猾小丑', 'pair', 50, '🦊'),
+  typeChips('wily', '诡诈小丑', 'three', 100, '🐍'),
+  typeChips('clever', '聪明小丑', 'two_pair', 80, '🦉'),
+  typeChips('devious', '阴险小丑', 'straight', 100, '😈'),
+  typeChips('crafty', '精明小丑', 'flush', 80, '🧠'),
+  {id:'half', name:'半个小丑', icon:'🌗', rarity:1, cost:5, desc:() => `打出的牌不超过 3 张时 ${M(20)}`, hand:ctx => ctx.played.length <= 3 ? {mult:20} : null},
+  {id:'banner', name:'旗帜', icon:'🚩', rarity:1, cost:5, desc:() => `每剩余 1 次弃牌 ${C(30)}`, hand:() => G.discards > 0 ? {chips:30 * G.discards} : null},
+  {id:'summit', name:'神秘之巅', icon:'🏔️', rarity:1, cost:5, desc:() => `剩余弃牌次数为 0 时 ${M(15)}`, hand:() => G.discards === 0 ? {mult:15} : null},
+  {id:'scary', name:'恐怖面孔', icon:'👹', rarity:1, cost:4, desc:() => `每张计分的人头牌 (J/Q/K) ${C(30)}`, card:c => isFace(c.rank) ? {chips:30} : null},
+  {id:'smiley', name:'笑脸', icon:'😊', rarity:1, cost:4, desc:() => `每张计分的人头牌 (J/Q/K) ${M(5)}`, card:c => isFace(c.rank) ? {mult:5} : null},
+  {id:'even', name:'偶数史蒂文', icon:'✌️', rarity:1, cost:4, desc:() => `每张计分的偶数牌 (10/8/6/4/2) ${M(4)}`, card:c => c.rank <= 10 && c.rank % 2 === 0 ? {mult:4} : null},
+  {id:'odd', name:'奇数托德', icon:'☝️', rarity:1, cost:4, desc:() => `每张计分的奇数牌 (A/9/7/5/3) ${C(31)}`, card:c => c.rank === 14 || (c.rank <= 9 && c.rank % 2 === 1) ? {chips:31} : null},
+  {id:'scholar', name:'学者', icon:'🎓', rarity:1, cost:4, desc:() => `每张计分的 A ${C(20)} ${M(4)}`, card:c => c.rank === 14 ? {chips:20, mult:4} : null},
+  {id:'walkie', name:'对讲机', icon:'📻', rarity:1, cost:4, desc:() => `每张计分的 10 或 4 ${C(10)} ${M(4)}`, card:c => c.rank === 10 || c.rank === 4 ? {chips:10, mult:4} : null},
+  {id:'blue', name:'蓝色小丑', icon:'🔵', rarity:1, cost:5, desc:() => `牌堆每剩 1 张牌 ${C(2)}`, hand:() => G.deck.length ? {chips:2 * G.deck.length} : null},
+  {id:'abstract', name:'抽象小丑', icon:'🔷', rarity:1, cost:4, desc:() => `每拥有 1 张小丑牌 ${M(3)}`, hand:() => ({mult:3 * G.jokers.length})},
+  {id:'supernova', name:'超新星', icon:'💥', rarity:1, cost:5, desc:() => `本局每打出过 1 次该牌型 ${M(1)}`, hand:ctx => ({mult:G.handPlays[ctx.ev.type] || 0})},
+  {id:'misprint', name:'印错的小丑', icon:'🖨️', rarity:1, cost:4, desc:() => `随机 <span class="m">+0~23</span> 倍率`, hand:() => ({mult:rand(24)})},
+  {id:'fist', name:'举起的拳头', icon:'✊', rarity:1, cost:5, desc:() => `手中点数最小的那张牌，把它点数的 2 倍加到倍率`, held:(c, ctx) => c === ctx.lowest ? {mult:2 * rankChips(c.rank)} : null},
+  {id:'shootmoon', name:'射月', icon:'🌝', rarity:1, cost:5, desc:() => `留在手中的每张 Q ${M(13)}`, held:c => c.rank === 12 ? {mult:13} : null},
+  {id:'chad', name:'选票', icon:'🗳️', rarity:1, cost:4, desc:() => '第一张计分的牌再触发 2 次', retrigger:(c, ctx) => c === ctx.ev.scoring[0] ? 2 : 0},
+  {id:'juggler', name:'杂耍者', icon:'🤹', rarity:1, cost:4, handSize:1, desc:() => '手牌上限 +1'},
+  {id:'drunkard', name:'柠檬汽水', icon:'🍋', rarity:1, cost:4, desc:() => '每回合弃牌次数 +1', onBlindStart:() => { G.discards++; }},
+  {id:'green', name:'绿色小丑', icon:'🟢', rarity:1, cost:4, init:{mult:0},
+    desc:j => `每次出牌 ${M(1)}，每次弃牌 <span class="m">-1</span> 倍率<br><small>(当前 ${M(j.s.mult)})</small>`,
+    beforePlay:j => { j.s.mult++; }, onDiscard:j => { j.s.mult = Math.max(0, j.s.mult - 1); }, hand:(ctx, j) => growing(j, 'mult')},
+  {id:'bus', name:'公交车', icon:'🚌', rarity:1, cost:6, init:{mult:0},
+    desc:j => `连续出牌都没有计分的人头牌时，每次 ${M(1)}；打出人头牌就清零<br><small>(当前 ${M(j.s.mult)})</small>`,
+    beforePlay:(j, ev) => { j.s.mult = ev.scoring.some(c => isFace(c.rank)) ? 0 : j.s.mult + 1; }, hand:(ctx, j) => growing(j, 'mult')},
+  {id:'runner', name:'跑步者', icon:'🏃', rarity:1, cost:5, init:{chips:0},
+    desc:j => `打出包含顺子的牌时永久 ${C(15)}<br><small>(当前 ${C(j.s.chips)})</small>`,
+    beforePlay:(j, ev) => { if (ev.contains.has('straight')) j.s.chips += 15; }, hand:(ctx, j) => growing(j, 'chips')},
+  {id:'square', name:'方形小丑', icon:'🟧', rarity:1, cost:4, init:{chips:0},
+    desc:j => `恰好打出 4 张牌时永久 ${C(4)}<br><small>(当前 ${C(j.s.chips)})</small>`,
+    beforePlay:(j, ev, played) => { if (played.length === 4) j.s.chips += 4; }, hand:(ctx, j) => growing(j, 'chips')},
+  {id:'icecream', name:'冰淇淋', icon:'🍦', rarity:1, cost:5, init:{chips:100}, gone:'被吃光了',
+    desc:j => `${C(j.s.chips)}<br>每次出牌后 <span class="c">-5</span> 基础分`,
+    hand:(ctx, j) => ({chips:j.s.chips}), afterPlay:j => { j.s.chips -= 5; return j.s.chips <= 0 ? 'destroy' : null; }},
+  {id:'popcorn', name:'爆米花', icon:'🍿', rarity:1, cost:5, init:{mult:20}, gone:'被吃光了',
+    desc:j => `${M(j.s.mult)}<br>每回合结束 <span class="m">-4</span> 倍率`,
+    hand:(ctx, j) => ({mult:j.s.mult}), onRoundEnd:j => { j.s.mult -= 4; return j.s.mult <= 0 ? 'destroy' : null; }},
+  {id:'gros', name:'大香蕉', icon:'🍌', rarity:1, cost:5, gone:'被吃掉了', desc:() => `${M(15)}<br>每回合结束有 1/6 概率被吃掉`,
+    hand:() => ({mult:15}), onRoundEnd:() => Math.random() < 1 / 6 ? 'destroy' : null},
+  {id:'golden', name:'黄金小丑', icon:'🏅', rarity:1, cost:6, desc:() => `回合结束时 ${P(4)}`, roundEnd:() => 4},
+  {id:'egg', name:'蛋', icon:'🥚', rarity:1, cost:4, init:{sell:0},
+    desc:j => `每回合结束时，回收奖励 ${P(3)}<br><small>当前可回收 ${fmtPoints(sellValue(j))}</small>`, onRoundEnd:j => { j.s.sell += 3; }},
+  {id:'business', name:'名片', icon:'📇', rarity:1, cost:4, desc:() => `每张计分的人头牌有 1/2 概率 ${P(2)}`, card:c => isFace(c.rank) && Math.random() < 0.5 ? {money:2} : null},
+  {id:'faceless', name:'无面小丑', icon:'😶', rarity:1, cost:4, desc:() => `一次弃掉 3 张及以上人头牌时 ${P(5)}`,
+    onDiscard:(j, cards) => { if (cards.filter(c => isFace(c.rank)).length >= 3) { G.money += 5; toast('😶 无面小丑 +5 积分'); } }},
+  {id:'mailin', name:'集邮奖励', icon:'📮', rarity:1, cost:4, init:{rank:11},
+    desc:j => `每弃掉 1 张 <b>${rankLabel(j.s.rank)}</b> ${P(5)}<br><small>点数每回合变化</small>`,
+    onBlindStart:j => { j.s.rank = pick(RANKS); },
+    onDiscard:(j, cards) => { const n = cards.filter(c => c.rank === j.s.rank).length; if (n) { G.money += 5 * n; toast(`📮 集邮奖励 +${fmtPoints(5 * n)}`); } }},
+  {id:'delayed', name:'延迟满足', icon:'⏳', rarity:1, cost:4, desc:() => `回合结束时若没用过弃牌，每剩 1 次弃牌 ${P(2)}`, roundEnd:() => G.usedDiscard ? 0 : 2 * G.discards},
+  {id:'credit', name:'积分通行证', icon:'🎟️', rarity:1, cost:1, desc:() => '积分不足时也能兑换，兑换后可用积分最多降到 <span class="g">−20</span>'},
+  {id:'fortune', name:'占卜师', icon:'🔮', rarity:1, cost:6, desc:() => `本局每使用过 1 张技能卡 ${M(1)}<br><small>(当前 ${M(G.skillUsed || 0)})</small>`, hand:() => G.skillUsed ? {mult:G.skillUsed} : null},
+  {id:'goldticket', name:'金券', icon:'🎟️', rarity:1, cost:5, desc:() => `每张计分的黄金牌 ${P(4)}`, card:c => c.enh === 'gold' ? {money:4} : null},
+  {id:'splash', name:'飞溅', icon:'💦', rarity:1, cost:3, desc:() => '打出的每张牌都参与计分'},
+  {id:'swash', name:'海盗', icon:'🏴‍☠️', rarity:1, cost:4, desc:() => '其他小丑牌每能回收 1 积分，倍率 +1',
+    hand:(ctx, j) => { const v = G.jokers.filter(x => x !== j).reduce((s, x) => s + sellValue(x), 0); return v ? {mult:v} : null; }},
+  // ---- 罕见 ----
+  {id:'fib', name:'斐波那契', icon:'🌻', rarity:2, cost:8, desc:() => `每张计分的 A、2、3、5、8 ${M(8)}`, card:c => [14,2,3,5,8].includes(c.rank) ? {mult:8} : null},
+  {id:'bull', name:'斗牛', icon:'🐂', rarity:2, cost:6, desc:() => `每拥有 1 积分，计分时 ${C(2)}`, hand:() => G.money > 0 ? {chips:2 * G.money} : null},
+  {id:'bootstraps', name:'靴带', icon:'👢', rarity:2, cost:7, desc:() => `每拥有 5 积分，计分时 ${M(2)}`, hand:() => { const n = Math.floor(Math.max(0, G.money) / 5); return n ? {mult:2 * n} : null; }},
+  {id:'photo', name:'照片', icon:'📷', rarity:2, cost:5, desc:() => `第一张计分的人头牌 ${X(2)}`, card:(c, ctx) => c === ctx.firstFace ? {xmult:2} : null},
+  {id:'blackboard', name:'黑板', icon:'⬛', rarity:2, cost:6, desc:() => `手中剩余的牌全是 ♠ 或 ♣ 时 ${X(3)}`, hand:ctx => ctx.held.every(c => isSuit(c, '♠') || isSuit(c, '♣')) ? {xmult:3} : null},
+  {id:'arrowhead', name:'箭头', icon:'🏹', rarity:2, cost:7, desc:() => `每张计分的 ♠黑桃 牌 ${C(50)}`, card:c => isSuit(c, '♠') ? {chips:50} : null},
+  {id:'onyx', name:'缟玛瑙', icon:'🖤', rarity:2, cost:7, desc:() => `每张计分的 ♣梅花 牌 ${M(7)}`, card:c => isSuit(c, '♣') ? {mult:7} : null},
+  {id:'bloodstone', name:'红宝石', icon:'🔴', rarity:2, cost:7, desc:() => `每张计分的 ♥红桃 牌有 1/2 概率 ${X(1.5)}`, card:c => isSuit(c, '♥') && Math.random() < 0.5 ? {xmult:1.5} : null},
+  {id:'roughgem', name:'原石', icon:'💠', rarity:2, cost:7, desc:() => `每张计分的 ♦方块 牌 ${P(1)}`, card:c => isSuit(c, '♦') ? {money:1} : null},
+  {id:'smeared', name:'污损小丑', icon:'🎨', rarity:2, cost:7, desc:() => '♥和♦ 视为同一花色，♠和♣ 视为同一花色'},
+  {id:'mime', name:'哑剧演员', icon:'🤐', rarity:2, cost:5, desc:() => '留在手中的牌的能力再触发 1 次<br><small>(钢铁牌、男爵、射月等)</small>'},
+  {id:'hack', name:'黑客', icon:'💻', rarity:2, cost:6, desc:() => '计分的 2、3、4、5 再触发 1 次', retrigger:c => c.rank >= 2 && c.rank <= 5 ? 1 : 0},
+  {id:'sock', name:'袜子与戏鞋', icon:'🎭', rarity:2, cost:6, desc:() => '计分的人头牌再触发 1 次', retrigger:c => isFace(c.rank) ? 1 : 0},
+  {id:'dusk', name:'黄昏', icon:'🌆', rarity:2, cost:5, desc:() => '本回合最后一次出牌时，所有计分的牌再触发 1 次', retrigger:(c, ctx) => ctx.last ? 1 : 0},
+  {id:'seltzer', name:'苏打水', icon:'🥤', rarity:2, cost:6, init:{left:10}, gone:'喝完了',
+    desc:j => `接下来 ${j.s.left} 次出牌，所有计分的牌再触发 1 次`, retrigger:() => 1, afterPlay:j => { j.s.left--; return j.s.left <= 0 ? 'destroy' : null; }},
+  {id:'burglar', name:'快手魔术师', icon:'🪄', rarity:2, cost:6, desc:() => '挑战开始时出牌次数 +3，但失去所有弃牌', onBlindStart:() => { G.hands += 3; G.discards = 0; }},
+  {id:'acrobat', name:'杂技演员', icon:'🤸', rarity:2, cost:6, desc:() => `本回合最后一次出牌时 ${X(3)}`, hand:ctx => ctx.last ? {xmult:3} : null},
+  {id:'cardsharp', name:'记忆高手', icon:'🧠', rarity:2, cost:6, desc:() => `本回合已经打出过该牌型时 ${X(3)}`, hand:ctx => ctx.seen ? {xmult:3} : null},
+  {id:'loyalty', name:'会员卡', icon:'🎫', rarity:2, cost:5, init:{n:0},
+    desc:j => `每出牌 6 次，第 6 次 ${X(4)}<br><small>(${j.s.n % 6 === 5 ? '下一次就触发！' : `再出 ${6 - j.s.n % 6} 次触发`})</small>`,
+    beforePlay:j => { j.s.n++; }, hand:(ctx, j) => j.s.n > 0 && j.s.n % 6 === 0 ? {xmult:4} : null},
+  {id:'cloud9', name:'九霄云外', icon:'☁️', rarity:2, cost:7, desc:() => `回合结束时，牌组里每有 1 张 9 ${P(1)}<br><small>当前可获得 ${fmtPoints(countDeck(c => c.rank === 9))}</small>`, roundEnd:() => countDeck(c => c.rank === 9)},
+  {id:'moonshot', name:'登月', icon:'🚀', rarity:2, cost:5, desc:() => '保留积分的奖励翻倍：每有 5 积分多得 2 积分，最多多得 10 积分'},
+  {id:'cartomancer', name:'卡牌术士', icon:'🧙', rarity:2, cost:6, desc:() => '挑战开始时获得 1 张随机技能卡（需有空位）', onBlindStart:() => { addSkill(randSkillId()); }},
+  {id:'constellation', name:'星座', icon:'✨', rarity:2, cost:6, init:{x:1},
+    desc:j => `每使用 1 张星球牌永久 ${XP(0.1)}<br><small>(当前 ×${fmtX(j.s.x)})</small>`,
+    onPlanet:j => { j.s.x = Math.round((j.s.x + 0.1) * 10) / 10; }, hand:(ctx, j) => j.s.x > 1 ? {xmult:j.s.x} : null},
+  {id:'hiker', name:'远足者', icon:'🥾', rarity:2, cost:5, desc:() => `每张计分的牌永久 ${C(5)}<br><small>(加在那张牌上)</small>`, card:c => { c.extra = (c.extra || 0) + 5; return {note:'+5 永久'}; }},
+  {id:'steeljoker', name:'钢铁小丑', icon:'🔩', rarity:2, cost:7, desc:() => `牌组中每有 1 张钢铁牌 ${XP(0.2)}<br><small>(当前 ×${fmtX(1 + 0.2 * countDeck(c => c.enh === 'steel'))})</small>`,
+    hand:() => { const n = countDeck(c => c.enh === 'steel'); return n ? {xmult:Math.round((1 + 0.2 * n) * 10) / 10} : null; }},
+  {id:'glassjoker', name:'玻璃小丑', icon:'🫧', rarity:2, cost:6, init:{x:1}, desc:j => `每有 1 张玻璃牌被摧毁 ${XP(0.75)}<br><small>(当前 ×${fmtX(j.s.x)})</small>`, hand:(ctx, j) => j.s.x > 1 ? {xmult:j.s.x} : null},
+  {id:'luckycat', name:'招财猫', icon:'🐱', rarity:2, cost:6, init:{x:1}, desc:j => `幸运牌每触发 1 次 ${XP(0.25)}<br><small>(当前 ×${fmtX(j.s.x)})</small>`, hand:(ctx, j) => j.s.x > 1 ? {xmult:j.s.x} : null},
+  {id:'ramen', name:'拉面', icon:'🍜', rarity:2, cost:6, init:{x:2}, gone:'吃完了', desc:j => `${X(fmtX(j.s.x))}<br>每弃掉 1 张牌 <span class="x">-×0.01</span>`,
+    hand:(ctx, j) => ({xmult:j.s.x}), onDiscard:(j, cards) => { j.s.x = Math.round((j.s.x - 0.01 * cards.length) * 100) / 100; return j.s.x <= 1 ? 'destroy' : null; }},
+  {id:'erosion', name:'侵蚀', icon:'🏜️', rarity:2, cost:6, desc:() => `牌组每比 52 张少 1 张 ${M(4)}<br><small>(当前 ${M(4 * Math.max(0, 52 - G.fullDeck.length))})</small>`,
+    hand:() => { const n = Math.max(0, 52 - G.fullDeck.length); return n ? {mult:4 * n} : null; }},
+  // ---- 稀有 ----
+  {id:'cavendish', name:'卡文迪什', icon:'👑', rarity:3, cost:8, desc:() => X(3), hand:() => ({xmult:3})},
+  typeX('duo', '二重奏', 'pair', 2, '🎹'),
+  typeX('trio', '三重奏', 'three', 3, '🎎'),
+  typeX('family', '一家人', 'four', 4, '👪'),
+  typeX('order', '秩序', 'straight', 3, '📐'),
+  typeX('tribe', '部落', 'flush', 2, '🏕️'),
+  {id:'baron', name:'男爵', icon:'🎖️', rarity:3, cost:8, desc:() => `留在手中的每张 K ${X(1.5)}`, held:c => c.rank === 13 ? {xmult:1.5} : null},
+  {id:'stuntman', name:'特技演员', icon:'🏍️', rarity:3, cost:7, handSize:-2, desc:() => `${C(250)}<br>手牌上限 -2`, hand:() => ({chips:250})},
+  {id:'vagabond', name:'流浪者', icon:'🎒', rarity:3, cost:8, desc:() => '出牌时积分不超过 4，获得 1 张随机技能卡', beforePlay:() => { if (G.money <= 4) addSkill(randSkillId()); }},
+  {id:'wee', name:'小小丑', icon:'🐣', rarity:3, cost:8, init:{chips:0}, desc:j => `每计分 1 张 2，永久 ${C(8)}<br><small>(当前 ${C(j.s.chips)})</small>`,
+    card:(c, ctx, j) => { if (c.rank !== 2) return null; j.s.chips += 8; return {note:'升级！'}; }, hand:(ctx, j) => growing(j, 'chips')},
+  {id:'triboulet', name:'特里布莱', icon:'🤴', rarity:3, cost:10, desc:() => `每张计分的 K 和 Q ${X(2)}`, card:c => c.rank === 12 || c.rank === 13 ? {xmult:2} : null},
+  {id:'baseball', name:'棒球卡', icon:'⚾', rarity:3, cost:8, desc:() => `每拥有 1 张罕见小丑牌 ${X(1.5)}`,
+    hand:() => { const n = G.jokers.filter(j => j.def.rarity === 2).length; return n ? {xmult:Math.round(Math.pow(1.5, n) * 100) / 100} : null; }},
+  {id:'blueprint', name:'蓝图', icon:'📘', rarity:3, cost:10, copy:'right', desc:j => `复制右边那张小丑牌的能力<br><small>${copyInfo(j)}</small>`},
+  {id:'brainstorm', name:'头脑风暴', icon:'🌩️', rarity:3, cost:10, copy:'left', desc:j => `复制最左边那张小丑牌的能力<br><small>${copyInfo(j)}</small>`},
+];
+
+function resolveJoker(j, depth = 0){
+  if (!j.def.copy) return j;
+  const i = G.jokers.indexOf(j);
+  if (i < 0 || depth > 6) return null;
+  const t = j.def.copy === 'right' ? G.jokers[i + 1] : G.jokers[0];
+  return t && t !== j ? resolveJoker(t, depth + 1) : null;
+}
+function copyInfo(j){
+  if (G.jokers.indexOf(j) < 0) return '买下后生效';
+  const t = resolveJoker(j);
+  return t ? `当前复制：${t.def.name}` : '当前没有可复制的小丑牌';
+}
+
+// ================= 技能卡 =================
+const MAX_SKILLS = 4;
+const enhSkill = (id, name, icon, enh, max) => ({id, name, icon, sel:[1, max],
+  desc:() => `把选中的 ${max === 1 ? '1' : '1~' + max} 张手牌变成<b>${ENH[enh].name}</b><br><small>${ENH[enh].desc}</small>`,
+  use:sel => { sel.forEach(c => c.enh = enh); return `${sel.length} 张牌变成了${ENH[enh].name}`; }});
+const suitSkill = (id, name, icon, suit) => ({id, name, icon, sel:[1, 3],
+  desc:() => `把选中的 1~3 张手牌变成 ${suit}${SUIT_NAME[suit]}`,
+  use:sel => { sel.forEach(c => c.suit = suit); return `${sel.length} 张牌变成了${SUIT_NAME[suit]}`; }});
+const jokerRoom = () => { if (G.jokers.length < G.maxJokers) return true; toast('小丑牌槽位已满'); return false; };
+const temperanceValue = () => Math.min(50, G.jokers.reduce((s, j) => s + sellValue(j), 0));
+const SKILLS = [
+  {id:'deskbuddy', name:'同桌', icon:'✏️', sel:[2,2], desc:() => '选 2 张点数不同的手牌，让左边那张变成和右边一样的点数。花色和增强效果都保留',
+    use:([a,b]) => {
+      if (a.rank === b.rank) { toast('这两张牌已经是同一个点数了'); return false; }
+      a.rank = b.rank;
+      return `凑成了一对 ${rankLabel(b.rank)}`;
+    }},
+  {id:'doublesticker', name:'双面贴', icon:'🏷️', sel:[2,2], desc:() => '选 2 张效果不同的增强牌，交换它们的增强效果，各自的额外基础分保留',
+    use:([a,b]) => {
+      if (!a.enh || !b.enh || a.enh === b.enh) { toast('请选择两张增强效果不同的牌'); return false; }
+      [a.enh,b.enh] = [b.enh,a.enh];
+      return '已交换两张牌的增强效果';
+    }},
+  {id:'colorflip', name:'红黑互换', icon:'🎨', sel:[1,3], desc:() => '选 1 至 3 张手牌，让红桃和黑桃互换、方块和梅花互换',
+    use:sel => {
+      const opposite = {'♥':'♠', '♠':'♥', '♦':'♣', '♣':'♦'};
+      sel.forEach(c => { c.suit = opposite[c.suit]; });
+      return `${sel.length} 张牌已换色`;
+    }},
+  {id:'pairradar', name:'对子雷达', icon:'📡', sel:[1,1], desc:() => '选 1 张手牌，在抽牌堆里找一张同点数的牌放到堆顶，下次补牌先抽到',
+    use:([c]) => {
+      const i = G.deck.findLastIndex(card => card.rank === c.rank);
+      if (i === -1) { toast(`抽牌堆里没有另一张 ${rankLabel(c.rank)}`); return false; }
+      const [match] = G.deck.splice(i, 1);
+      G.deck.push(match);
+      return `${rankLabel(match.rank)}${match.suit} 已放到堆顶`;
+    }},
+  {id:'recess', name:'课间加时', icon:'⏰', desc:() => '只剩 1 次出牌时，可多获得 1 次出牌机会。「针」挑战中不能使用',
+    use:() => {
+      if (G.phase !== 'play' || G.hands !== 1) { toast('只剩 1 次出牌时才能使用'); return false; }
+      if (G.boss?.id === 'needle') { toast('「针」挑战只能出牌 1 次'); return false; }
+      G.hands++;
+      return '剩余出牌次数 +1';
+    }},
+  {id:'openclass', name:'公开课', icon:'📚', desc:() => '「顺子」和「同花」各升 1 级',
+    use:() => {
+      G.levels.straight++;
+      G.levels.flush++;
+      return `顺子升至 ${G.levels.straight} 级，同花升至 ${G.levels.flush} 级`;
+    }},
+  {id:'smallcard', name:'小牌贴纸', icon:'⭐', sel:[1,3], desc:() => '选 1 至 3 张点数为 2、3、4 或 5 的手牌，每张永久增加 15 基础分',
+    use:sel => {
+      if (sel.some(c => c.rank > 5)) { toast('请只选择点数为 2、3、4 或 5 的牌'); return false; }
+      sel.forEach(c => { c.extra = (c.extra || 0) + 15; });
+      return `${sel.length} 张牌各增加了 15 基础分`;
+    }},
+  {id:'scorebook', name:'挑战记录册', icon:'📝', desc:() => '挑战中使用。每打出过一种牌型，领 2 积分，最多领 8 积分',
+    use:() => {
+      if (G.phase !== 'play' || !Object.keys(G.roundPlays).length) { toast('请先在这次挑战中打出至少一种牌型'); return false; }
+      const points = Math.min(8, 2 * Object.keys(G.roundPlays).length);
+      G.money += points;
+      return `领取 ${fmtPoints(points)}`;
+    }},
+  {id:'metronome', name:'节拍器', icon:'🎵', desc:() => '挑战中使用，下一次出牌增加 60 基础分。多张节拍器的加分可以叠加',
+    use:() => {
+      if (G.phase !== 'play') { toast('请在挑战中使用节拍器'); return false; }
+      G.nextHandBonus += 60;
+      return `下一次出牌额外增加 ${G.nextHandBonus} 基础分`;
+    }},
+  {id:'seatmate', name:'对调座位', icon:'🔄', sel:[2,2], desc:() => '选 2 张点数不同的手牌，交换它们的点数。花色和增强效果都保留',
+    use:([a,b]) => {
+      if (a.rank === b.rank) { toast('请选择两张点数不同的牌'); return false; }
+      [a.rank,b.rank] = [b.rank,a.rank];
+      return '已交换两张牌的点数';
+    }},
+  {id:'relay', name:'接力传球', icon:'🏐', sel:[1,3], desc:() => '选 1 至 3 张手牌，和抽牌堆顶相同数量的牌交换。换走的牌放到堆底，不消耗弃牌次数',
+    use:sel => {
+      if (G.deck.length < sel.length) { toast('抽牌堆的牌不够，请少选几张'); return false; }
+      const drawn = G.deck.splice(-sel.length).reverse();
+      G.hand = G.hand.filter(c => !sel.includes(c)).concat(drawn);
+      G.deck.unshift(...sel);
+      return `换来了 ${drawn.length} 张手牌`;
+    }},
+  {id:'treasuremap', name:'花色寻宝', icon:'🧭', sel:[1,1], desc:() => '选 1 张手牌。从抽牌堆里找最多 2 张印着相同花色的牌，放到堆顶，下次补牌先抽到',
+    use:([c]) => {
+      const found = G.deck.filter(card => card.suit === c.suit).slice(-2);
+      if (!found.length) { toast(`抽牌堆里没有${c.suit}了`); return false; }
+      G.deck = G.deck.filter(card => !found.includes(card)).concat(found);
+      return `${found.length} 张${c.suit}已放到堆顶`;
+    }},
+  {id:'steps', name:'搭台阶', icon:'🪜', sel:[3,3], desc:() => '选 3 张手牌，按点数从小到大排成连续的三级台阶。从最小点数起步，最高到 A。例如 4、8、J 变成 4、5、6',
+    use:sel => {
+      const cards = [...sel].sort((a,b) => a.rank - b.rank);
+      const start = Math.min(cards[0].rank, 12);
+      cards.forEach((c,i) => { c.rank = start + i; });
+      return `台阶搭好了：${cards.map(c => rankLabel(c.rank)).join('、')}`;
+    }},
+  {id:'sticker', name:'贴纸搬家', icon:'🏷️', sel:[2,2], desc:() => '选 1 张增强牌和 1 张普通牌，把增强效果移到普通牌上，两张牌各自的额外基础分都保留',
+    use:sel => {
+      const from = sel.find(c => c.enh), to = sel.find(c => !c.enh);
+      if (!from || !to) { toast('请选择一张增强牌和一张普通牌'); return false; }
+      to.enh = from.enh;
+      delete from.enh;
+      return `已把${ENH[to.enh].name}的效果移到 ${rankLabel(to.rank)}${to.suit}`;
+    }},
+  {id:'rainbow', name:'彩虹画笔', icon:'🌈', sel:[2,4], desc:() => '选 2 至 4 张牌面花色各不相同的手牌，每张永久增加 10 基础分',
+    use:sel => {
+      if (new Set(sel.map(c => c.suit)).size !== sel.length) { toast('每种牌面花色只能选一张'); return false; }
+      sel.forEach(c => { c.extra = (c.extra || 0) + 10; });
+      return `${sel.length} 张牌各增加了 10 基础分`;
+    }},
+  {id:'workbook', name:'练习本', icon:'📓', desc:() => '练习两种基础牌型：「高牌」和「对子」各升 1 级',
+    use:() => { G.levels.high++; G.levels.pair++; return `高牌升至 ${G.levels.high} 级，对子升至 ${G.levels.pair} 级`; }},
+  {id:'rewind', name:'回拨', icon:'⏪', sel:[1,2], desc:() => '将 1 至 2 张手牌的点数降低一级，2 变为 A',
+    use:sel => { sel.forEach(c => c.rank = c.rank === 2 ? 14 : c.rank - 1); return '点数已降低一级'; }},
+  {id:'engrave', name:'刻印', icon:'🖋️', sel:[1,1], desc:() => '给 1 张手牌永久增加 20 基础分，可与增强效果叠加',
+    use:([c]) => { c.extra = (c.extra || 0) + 20; return `此牌额外基础分 +${c.extra}`; }},
+  {id:'carbon', name:'复写纸', icon:'📑', sel:[1,1], desc:() => '复制 1 张手牌放在抽牌堆顶。副本保留增强和额外基础分，加入本局牌组',
+    use:([c]) => {
+      const copy = {...c, selected:false, id:++uidc};
+      G.fullDeck.push(copy);
+      G.deck.push(copy);
+      return '副本将在下次补牌时抽到';
+    }},
+  {id:'rehearse', name:'排练', icon:'🎬', sel:[1,5], desc:() => '选择 1 至 5 张手牌，将组成的牌型升一级',
+    use:sel => { const type = evaluate(sel).type; G.levels[type]++; return `${HANDS[type].name} 升至 ${G.levels[type]} 级`; }},
+  {id:'exchange', name:'换装', icon:'🧵', sel:[2,2], desc:() => '交换两张不同花色手牌的花色',
+    use:([a,b]) => {
+      if (a.suit === b.suit) { toast('请选择两张不同花色的牌'); return false; }
+      [a.suit,b.suit] = [b.suit,a.suit];
+      return '已交换花色';
+    }},
+  {id:'salvage', name:'提炼', icon:'⚗️', sel:[1,1], desc:() => '移除 1 张手牌的增强效果，获得 8 积分',
+    use:([c]) => {
+      if (!c.enh) { toast('请选择一张增强牌'); return false; }
+      delete c.enh;
+      G.money += 8;
+      return '已提炼增强效果，获得 8 积分';
+    }},
+  {id:'mirror', name:'镜像', icon:'🪞', sel:[1,1], desc:() => '翻转 1 张手牌的点数，2 与 A、3 与 K 依次互换，8 居中',
+    use:([c]) => { c.rank = 16 - c.rank; return `点数变为 ${rankLabel(c.rank)}`; }},
+  {id:'spare', name:'换牌券', icon:'🎞️', desc:() => '出牌阶段使用，本回合额外获得 1 次弃牌',
+    use:() => {
+      if (G.phase !== 'play') { toast('请在出牌阶段使用换牌券'); return false; }
+      G.discards++;
+      return '剩余弃牌次数 +1';
+    }},
+  {id:'grant', name:'闯关徽章', icon:'🏅', desc:() => '按当前关卡领积分：第 1 关领 2 积分，第 2 关领 4 积分，依此类推，最多 16 积分',
+    use:() => { const amount = Math.min(16, 2 * G.ante); G.money += amount; return `领取 ${fmtPoints(amount)}`; }},
+  {id:'fool', name:'愚者', icon:'🎪', desc:() => `获得一张上次使用过的技能卡（愚者除外）<br><small>上一张：${G.lastSkill ? skillDef(G.lastSkill).name : '无'}</small>`,
+    use:() => { if (!G.lastSkill) { toast('还没有使用过其他技能卡'); return false; } addSkill(G.lastSkill); return `获得 ${skillDef(G.lastSkill).name}`; }},
+  enhSkill('magician', '魔术师', '🎩', 'lucky', 2),
+  {id:'priestess', name:'女祭司', icon:'📿', desc:() => '随机 2 个牌型各升 1 级',
+    use:() => { const ts = shuffle([...HAND_ORDER]).slice(0, 2); ts.forEach(t => G.levels[t]++); return ts.map(t => HANDS[t].name).join('、') + ' 各升 1 级'; }},
+  enhSkill('empress', '皇后', '👸', 'mult', 2),
+  {id:'emperor', name:'皇帝', icon:'🏰', desc:() => '随机获得 2 张技能卡（需有空位）',
+    use:() => { const got = []; while (got.length < 2 && G.consum.length < G.maxConsum) { const id = randSkillId('emperor'); addSkill(id); got.push(skillDef(id).name); } return got.length ? '获得 ' + got.join('、') : '技能卡槽已满'; }},
+  enhSkill('hierophant', '教皇', '⛪', 'bonus', 2),
+  enhSkill('lovers', '好搭档', '🤝', 'wild', 1),
+  enhSkill('chariot', '战车', '🛡️', 'steel', 1),
+  enhSkill('justice', '正义', '⚖️', 'glass', 1),
+  {id:'hermit', name:'隐士', icon:'🏮', desc:() => '把现有积分翻倍，最多增加 20 积分', use:() => { const g = Math.max(0, Math.min(20, G.money)); G.money += g; return `获得 ${fmtPoints(g)}`; }},
+  {id:'wheel', name:'命运之轮', icon:'🎡', desc:() => '1/4 概率获得一张随机小丑牌（需有空位）',
+    use:() => { if (!jokerRoom()) return false; if (Math.random() < 0.25) { const j = randJoker(); G.jokers.push(j); return `中了！获得 ${j.def.name}`; } return '没中……'; }},
+  {id:'strength', name:'力量', icon:'💪', sel:[1, 2], desc:() => '选中的 1~2 张手牌点数 +1（K→A，A→2）',
+    use:sel => { sel.forEach(c => c.rank = c.rank === 14 ? 2 : c.rank + 1); return `${sel.length} 张牌点数 +1`; }},
+  {id:'hanged', name:'橡皮擦', icon:'🧽', sel:[1, 2], desc:() => '永久摧毁选中的 1~2 张手牌，让牌组更精简',
+    use:sel => { destroyCards(sel); drawCards(); return `摧毁了 ${sel.length} 张牌`; }},
+  {id:'death', name:'双胞胎', icon:'🪞', sel:[2, 2], desc:() => '选中 2 张手牌，左边那张变成右边那张的复制',
+    use:([a, b]) => { Object.assign(a, {rank:b.rank, suit:b.suit, enh:b.enh, extra:b.extra}); return `复制出一张 ${rankLabel(b.rank)}${b.suit}`; }},
+  {id:'temperance', name:'徽章盒', icon:'🏅', desc:() => `按所有小丑牌可回收的积分总数领取奖励，最多 50 积分。小丑牌还留在手里<br><small>当前可领取 ${fmtPoints(temperanceValue())}</small>`,
+    use:() => { const v = temperanceValue(); G.money += v; return `获得 ${fmtPoints(v)}`; }},
+  enhSkill('devil', '点金术', '✨', 'gold', 1),
+  suitSkill('star', '星星', '⭐', '♦'),
+  suitSkill('moon', '月亮', '🌙', '♣'),
+  suitSkill('sun', '太阳', '☀️', '♥'),
+  suitSkill('world', '世界', '🗺️', '♠'),
+  {id:'judgement', name:'审判', icon:'📯', desc:() => '获得一张随机小丑牌（需有空位）',
+    use:() => { if (!jokerRoom()) return false; const j = randJoker(); G.jokers.push(j); return `获得 ${j.def.name}`; }},
+];
+const skillDef = id => SKILLS.find(s => s.id === id);
+const randSkillId = (...exclude) => pick(SKILLS.filter(s => !exclude.includes(s.id))).id;
+const makeSkill = id => ({uid:++uidc, def:skillDef(id), open:false});
+function addSkill(id){
+  if (G.consum.length >= G.maxConsum) return false;
+  G.consum.push(makeSkill(id));
+  return true;
+}
+
+const BOSSES = [
+  {id:'club', name:'棍棒', icon:'♣', desc:'所有 ♣梅花 牌失效', debuff:c => isSuit(c, '♣')},
+  {id:'goad', name:'刺棒', icon:'♠', desc:'所有 ♠黑桃 牌失效', debuff:c => isSuit(c, '♠')},
+  {id:'head', name:'头颅', icon:'♥', desc:'所有 ♥红桃 牌失效', debuff:c => isSuit(c, '♥')},
+  {id:'window', name:'窗户', icon:'♦', desc:'所有 ♦方块 牌失效', debuff:c => isSuit(c, '♦')},
+  {id:'plant', name:'植物', icon:'🌿', desc:'所有人头牌 (J/Q/K) 失效', debuff:c => isFace(c.rank)},
+  {id:'water', name:'水', icon:'💧', desc:'开始时弃牌次数为 0', start:() => { G.discards = 0; }},
+  {id:'psychic', name:'灵媒', icon:'🔮', desc:'每次必须打出 5 张牌'},
+  {id:'needle', name:'针', icon:'📍', desc:'只能出牌 1 次（目标分数较低）', minAnte:2, targetMul:1, start:() => { G.hands = 1; }},
+  {id:'flint', name:'燧石', icon:'🪨', desc:'牌型提供的基础分和倍率减半', minAnte:2},
+  {id:'wall', name:'墙', icon:'🧱', desc:'目标分数是本关练习挑战的 4 倍', minAnte:2, targetMul:4},
+];
+
+// ================= 牌型判定 =================
+function evaluate(cards){
+  const n = cards.length;
+  const byRank = {};
+  cards.forEach(c => (byRank[c.rank] ||= []).push(c));
+  const groups = Object.values(byRank).sort((a, b) => b.length - a.length || b[0].rank - a[0].rank);
+  const counts = groups.map(g => g.length);
+  const flush = n === 5 && SUITS.some(s => cards.every(c => isSuit(c, s)));
+  let straight = false;
+  if (n === 5 && groups.length === 5) {
+    const rs = cards.map(c => c.rank).sort((a, b) => a - b);
+    straight = rs[4] - rs[0] === 4 || rs.join() === '2,3,4,5,14';
+  }
+  const contains = new Set(['high']);
+  if (counts[0] >= 2) contains.add('pair');
+  if (counts[0] >= 3) contains.add('three');
+  if (counts[0] >= 4) contains.add('four');
+  if (counts[0] >= 2 && counts[1] >= 2) contains.add('two_pair');
+  if (counts[0] === 3 && counts[1] === 2) contains.add('full_house');
+  if (straight) contains.add('straight');
+  if (flush) contains.add('flush');
+  if (straight && flush) contains.add('straight_flush');
+  let type, scoring;
+  if (straight && flush) { type = 'straight_flush'; scoring = cards; }
+  else if (counts[0] >= 4) { type = 'four'; scoring = groups[0].slice(0, 4); }
+  else if (counts[0] === 3 && counts[1] === 2) { type = 'full_house'; scoring = cards; }
+  else if (flush) { type = 'flush'; scoring = cards; }
+  else if (straight) { type = 'straight'; scoring = cards; }
+  else if (counts[0] === 3) { type = 'three'; scoring = groups[0]; }
+  else if (counts[0] === 2 && counts[1] === 2) { type = 'two_pair'; scoring = [...groups[0], ...groups[1]]; }
+  else if (counts[0] === 2) { type = 'pair'; scoring = groups[0]; }
+  else { type = 'high'; scoring = [groups[0][0]]; }
+  if (has('splash')) scoring = cards;
+  const set = new Set(scoring);
+  return {type, contains, scoring:cards.filter(c => set.has(c))};
+}
+
+function baseOf(type){
+  const h = HANDS[type], lv = G.levels[type];
+  let c = h.chips + h.lc * (lv - 1), m = h.mult + h.lm * (lv - 1);
+  if (G.boss?.id === 'flint') { c = Math.max(1, Math.round(c / 2)); m = Math.max(1, Math.round(m / 2)); }
+  return [c, m];
+}
+const isDebuffed = c => !!G.boss?.debuff?.(c);
+
+function enhEffect(card, first, broken){
+  switch (card.enh) {
+    case 'bonus': return {chips:30};
+    case 'mult': return {mult:4};
+    case 'glass': if (first && Math.random() < 0.25) broken.push(card); return {xmult:2};
+    case 'lucky': {
+      const e = {};
+      if (Math.random() < 0.2) e.mult = 20;
+      if (Math.random() < 1 / 15) e.money = 20;
+      if (e.mult || e.money) G.jokers.forEach(j => { if (j.def.id === 'luckycat') j.s.x += 0.25; });
+      return e;
+    }
+  }
+  return null;
+}
+
+// 返回逐步结算的步骤列表，供动画播放；顺序：计分牌 → 手中牌 → 小丑牌
+function computeScore(ev, played, held){
+  let [chips, mult] = baseOf(ev.type);
+  chips += G.nextHandBonus;
+  const baseChips = chips, baseMult = mult;
+  const steps = [], broken = [];
+  const live = held.filter(c => !isDebuffed(c));
+  const ctx = {ev, played, held,
+    firstFace:ev.scoring.find(c => isFace(c.rank) && !isDebuffed(c)),
+    lowest:live.reduce((lo, c) => !lo || c.rank <= lo.rank ? c : lo, null),
+    last:G.hands === 0, seen:(G.roundPlays[ev.type] || 0) > 0};
+  const apply = (e, src) => {
+    if (!e) return;
+    if (e.chips) { chips += e.chips; steps.push({...src, text:`+${e.chips}`, cls:'c', chips, mult}); }
+    if (e.mult) { mult += e.mult; steps.push({...src, text:`+${e.mult} 倍率`, cls:'m', chips, mult}); }
+    if (e.xmult && e.xmult !== 1) { mult *= e.xmult; steps.push({...src, text:`×${fmtX(e.xmult)} 倍率`, cls:'x', chips, mult}); }
+    if (e.money) steps.push({...src, text:`+${fmtPoints(e.money)}`, cls:'g', money:e.money, chips, mult});
+    if (e.note) steps.push({...src, text:e.note, cls:'c', chips, mult});
+  };
+  const active = G.jokers.map(j => [j, resolveJoker(j)]).filter(([, t]) => t);
+  for (const card of ev.scoring) {
+    if (isDebuffed(card)) { steps.push({card, text:'失效', cls:'debuff', chips, mult}); continue; }
+    const re = [];
+    for (const [j, t] of active) { const n = t.def.retrigger?.(card, ctx, t) || 0; for (let i = 0; i < n; i++) re.push(j); }
+    for (let k = 0; k <= re.length; k++) {
+      if (k > 0) steps.push({joker:re[k - 1], card, text:'再来一次！', cls:'g', chips, mult});
+      apply({chips:rankChips(card.rank) + (card.extra || 0)}, {card});
+      apply(enhEffect(card, k === 0, broken), {card});
+      for (const [j, t] of active) apply(t.def.card?.(card, ctx, t), {card, joker:j});
+    }
+  }
+  const mimes = active.filter(([, t]) => t.def.id === 'mime').map(([j]) => j);
+  for (const card of live) {
+    const effs = () => [card.enh === 'steel' ? [{xmult:1.5}, {card}] : null,
+      ...active.map(([j, t]) => [t.def.held?.(card, ctx, t), {card, joker:j}])].filter(x => x && x[0]);
+    if (!effs().length) continue;
+    for (let k = 0; k <= mimes.length; k++) {
+      if (k > 0) steps.push({joker:mimes[k - 1], card, text:'再来一次！', cls:'g', chips, mult});
+      effs().forEach(([e, src]) => apply(e, src));
+    }
+  }
+  for (const [j, t] of active) apply(t.def.hand?.(ctx, t), {joker:j});
+  return {type:ev.type, scoring:ev.scoring, steps, broken, baseChips, baseMult, chips, mult, total:Math.floor(chips * mult)};
+}
+
+// ================= 游戏状态 =================
+let G;
+function makeDeck(){
+  const d = [];
+  for (const s of SUITS) for (const r of RANKS) d.push({id:++uidc, rank:r, suit:s, selected:false});
+  return d;
+}
+function newState(){
+  return {money:4, ante:1, blindIdx:0, round:0, jokers:[], consum:[], maxJokers:5, maxConsum:MAX_SKILLS,
+    levels:Object.fromEntries(HAND_ORDER.map(k => [k, 1])), handPlays:{}, roundPlays:{},
+    handsPer:4, discardsPer:3, handSize:8, phase:'blind', speed:1,
+    fullDeck:makeDeck(), deck:[], hand:[], played:[], score:0, target:0, hands:4, discards:3, usedDiscard:false,
+    boss:null, anteBoss:null, sortMode:'rank', bestHand:0, busy:false, endless:false, shop:null, cashout:null,
+    rerollCost:5, skillUsed:0, lastSkill:null, nextHandBonus:0};
+}
+function newGame(){
+  const speed = G?.speed || 1;
+  G = newState();
+  G.speed = speed;
+  pickBoss();
+  hideOverlay();
+  render();
+}
+function pickBoss(){
+  const pool = BOSSES.filter(b => (b.minAnte || 1) <= G.ante && b.id !== G.anteBoss?.id);
+  G.anteBoss = pick(pool);
+}
+function anteBase(a){
+  const t = [300, 800, 2000, 5000, 11000, 20000, 35000, 50000];
+  return a <= 8 ? t[a - 1] : Math.round(50000 * Math.pow(1.6, a - 8) / 1000) * 1000;
+}
+function blindInfo(idx){
+  const base = anteBase(G.ante);
+  if (idx === 0) return {name:'练习挑战', target:base, reward:3, color:'#2f6bc4', icon:'1'};
+  if (idx === 1) return {name:'进阶挑战', target:Math.round(base * 1.5), reward:4, color:'#c47f2f', icon:'2'};
+  const b = G.anteBoss;
+  return {name:`关底挑战 · ${b.name}`, target:Math.round(base * (b.targetMul || 2)), reward:5, boss:b, color:'#a8323a', icon:b.icon};
+}
+const handLimit = () => Math.max(1, G.handSize + G.jokers.reduce((s, j) => s + (j.def.handSize || 0), 0));
+function sortHand(){
+  const so = {'♠':0, '♥':1, '♣':2, '♦':3};
+  G.hand.sort(G.sortMode === 'rank'
+    ? (a, b) => b.rank - a.rank || so[a.suit] - so[b.suit]
+    : (a, b) => so[a.suit] - so[b.suit] || b.rank - a.rank);
+}
+function drawCards(){
+  const drawn = [];
+  while (G.hand.length < handLimit() && G.deck.length) {
+    const card = G.deck.pop();
+    G.hand.push(card);
+    drawn.push(card);
+  }
+  sortHand();
+  return drawn;
+}
+function destroyCards(cards){
+  const set = new Set(cards);
+  G.fullDeck = G.fullDeck.filter(c => !set.has(c));
+  G.hand = G.hand.filter(c => !set.has(c));
+  G.deck = G.deck.filter(c => !set.has(c));
+  const glass = cards.filter(c => c.enh === 'glass').length;
+  if (glass) G.jokers.forEach(j => { if (j.def.id === 'glassjoker') j.s.x += 0.75 * glass; });
+}
+function makeJoker(def){ return {uid:++uidc, def, s:structuredClone(def.init || {}), open:false}; }
+const sellValue = j => Math.max(1, Math.floor(j.def.cost / 2)) + (j.s.sell || 0);
+const canAfford = p => G.money - p >= (has('credit') ? -20 : 0);
+function removeJoker(j){
+  G.jokers = G.jokers.filter(x => x !== j);
+  toast(`${j.def.icon} ${j.def.name} ${j.def.gone || '消失了'}`);
+}
+
+// ================= 流程 =================
+function startBlind(){
+  const b = blindInfo(G.blindIdx);
+  G.round++; G.phase = 'play'; G.boss = b.boss || null; G.target = b.target; G.score = 0;
+  G.hands = G.handsPer; G.discards = G.discardsPer; G.usedDiscard = false; G.roundPlays = {};
+  G.nextHandBonus = 0;
+  G.jokers.forEach(j => { const t = resolveJoker(j); t?.def.onBlindStart?.(t); });
+  G.boss?.start?.();
+  G.fullDeck.forEach(c => c.selected = false);
+  G.deck = shuffle(G.fullDeck.slice()); G.hand = []; G.played = [];
+  const drawn = drawCards();
+  render();
+  dealIn(drawn);
+  if (G.boss) toast(`关底挑战「${G.boss.name}」：${G.boss.desc}`);
+}
+
+function closeMenus(){
+  let changed = false;
+  [...G.jokers, ...G.consum].forEach(x => { if (x.open) { x.open = false; changed = true; } });
+  if (changed) renderJokers();
+}
+
+async function play(){
+  if (G.busy || G.phase !== 'play') return;
+  const sel = G.hand.filter(c => c.selected);
+  if (!sel.length || G.hands <= 0) return;
+  if (G.boss?.id === 'psychic' && sel.length !== 5) { toast('灵媒：必须打出 5 张牌'); return; }
+  const origins = sel.map(c => cardEl(c).getBoundingClientRect());
+  G.busy = true;
+  [...G.jokers, ...G.consum].forEach(x => x.open = false);
+  G.hands--;
+  G.hand = G.hand.filter(c => !c.selected);
+  sel.forEach(c => c.selected = false);
+  G.played = sel;
+  const ev = evaluate(sel);
+  G.handPlays[ev.type] = (G.handPlays[ev.type] || 0) + 1;
+  G.jokers.forEach(j => j.def.beforePlay?.(j, ev, sel));
+  const res = computeScore(ev, sel, G.hand);
+  G.nextHandBonus = 0;
+  G.roundPlays[ev.type] = (G.roundPlays[ev.type] || 0) + 1;
+  render();
+  sel.forEach((c,i) => moveCard(cardEl(c), origins[i], i * 22));
+  await animateScore(res);
+  G.bestHand = Math.max(G.bestHand, res.total);
+  if (res.broken.length) destroyCards(res.broken);
+  for (const j of [...G.jokers]) if (j.def.afterPlay?.(j) === 'destroy') removeJoker(j);
+  G.played = [];
+  G.busy = false;
+  if (G.score >= G.target) return winRound();
+  if (G.hands <= 0) return gameOver();
+  const drawn = drawCards();
+  if (!G.hand.length) return gameOver();
+  render();
+  dealIn(drawn);
+}
+
+function discard(){
+  if (G.busy || G.phase !== 'play' || G.discards <= 0) return;
+  const sel = G.hand.filter(c => c.selected);
+  if (!sel.length) return;
+  G.discards--;
+  G.usedDiscard = true;
+  G.hand = G.hand.filter(c => !c.selected);
+  sel.forEach(c => c.selected = false);
+  for (const j of [...G.jokers]) if (j.def.onDiscard?.(j, sel) === 'destroy') removeJoker(j);
+  const drawn = drawCards();
+  render();
+  dealIn(drawn);
+}
+
+function winRound(){
+  const b = blindInfo(G.blindIdx);
+  const items = [{label:'挑战奖励', v:b.reward}];
+  if (G.hands > 0) items.push({label:`剩余出牌 ${G.hands} 次（每次奖励 1 积分）`, v:G.hands});
+  const moon = has('moonshot');
+  const interest = Math.min(moon ? 10 : 5, Math.floor(Math.max(0, G.money) / 5) * (moon ? 2 : 1));
+  if (interest) items.push({label:`保留积分奖励（每 5 积分奖 ${moon ? 2 : 1} 积分，最多 ${moon ? 10 : 5} 积分）`, v:interest});
+  const gold = G.hand.filter(c => c.enh === 'gold' && !isDebuffed(c)).length;
+  if (gold) items.push({label:`手中的黄金牌 ×${gold}`, v:3 * gold});
+  G.jokers.forEach(j => { const t = resolveJoker(j); const m = t?.def.roundEnd?.(t); if (m) items.push({label:j.def.name, v:m}); });
+  for (const j of [...G.jokers]) if (j.def.onRoundEnd?.(j) === 'destroy') removeJoker(j);
+  G.cashout = items;
+  G.phase = 'cashout';
+  G.boss = null;
+  render();
+  paperShower($('#stage'));
+}
+
+function cashOut(){
+  G.money += G.cashout.reduce((s, x) => s + x.v, 0);
+  const beatBoss = G.blindIdx === 2;
+  if (beatBoss) { G.ante++; G.blindIdx = 0; pickBoss(); } else G.blindIdx++;
+  G.rerollCost = 5;
+  G.shop = genShop();
+  G.phase = 'shop';
+  render();
+  if (beatBoss && G.ante === 9 && !G.endless) { saveBest(); showWin(); }
+}
+
+function gameOver(){
+  G.phase = 'over';
+  render();
+  const best = saveBest();
+  showOverlay(`<h1 class="lose">游戏结束</h1>
+    <p style="text-align:center">闯到了第 ${G.ante} 关 · ${blindInfo(G.blindIdx).name}<br>
+    本轮得分 ${fmt(G.score)} / ${fmt(G.target)}<br>单手最高得分 <b class="g">${fmt(G.bestHand)}</b><br>最远到达第 ${best} 关</p>
+    <div class="btn-row"><button class="btn blue" data-act="new">再来一局</button></div>`);
+}
+function showWin(){
+  showOverlay(`<h1 class="win">🎉 通关！</h1><p style="text-align:center">你完成了第 8 关的关底挑战！<br>单手最高得分 <b class="g">${fmt(G.bestHand)}</b></p>
+    <div class="btn-row"><button class="btn blue" data-act="endless">继续无尽模式</button><button class="btn red" data-act="new">再来一局</button></div>`);
+  paperShower($('#overlay'));
+}
+
+// ================= 存档 =================
+const SAVE_KEY = 'mini-balatro-save';
+function saveGame(){
+  if (!G || G.busy) return;
+  if (G.phase === 'over') return localStorage.removeItem(SAVE_KEY);
+  const jk = j => ({id:j.def.id, uid:j.uid, s:j.s});
+  const sk = k => ({id:k.def.id, uid:k.uid});
+  const ids = a => a.map(c => c.id);
+  const data = {...G, played:[], deck:ids(G.deck), hand:ids(G.hand), jokers:G.jokers.map(jk), consum:G.consum.map(sk),
+    boss:G.boss?.id || null, anteBoss:G.anteBoss?.id || null,
+    shop:G.shop ? G.shop.map(it => it.kind === 'joker' ? {...it, joker:jk(it.joker)} : it.kind === 'skill' ? {...it, skill:sk(it.skill)} : it) : null};
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({v:2, uidc, G:data})); } catch {}
+}
+function loadGame(){
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (!d || !d.G || (d.v !== 1 && d.v !== 2)) return false;
+    const g = d.G;
+    let next = d.uidc || 0;
+    if (d.v === 1) {
+      // 第一版存档没有完整牌组：按 52 张补齐，沿用手牌和牌堆里已有的牌
+      const have = new Map([...g.hand, ...g.deck].map(c => [c.rank + c.suit, c]));
+      g.fullDeck = [];
+      for (const s of SUITS) for (const r of RANKS) g.fullDeck.push(have.get(r + s) || {id:++next, rank:r, suit:s});
+      g.hand = g.hand.map(c => c.id);
+      g.deck = g.deck.map(c => c.id);
+    }
+    const byId = new Map(g.fullDeck.map(c => [c.id, c]));
+    g.fullDeck.forEach(c => c.selected = false);
+    g.deck = g.deck.map(id => byId.get(id)).filter(Boolean);
+    g.hand = g.hand.map(id => byId.get(id)).filter(Boolean);
+    const jk = o => { const def = JOKERS.find(x => x.id === o.id); return def ? {uid:o.uid, def, s:{...structuredClone(def.init || {}), ...(o.s || {})}, open:false} : null; };
+    const sk = o => { const def = skillDef(o.id); return def ? {uid:o.uid, def, open:false} : null; };
+    g.jokers = (g.jokers || []).map(jk).filter(Boolean);
+    g.consum = (g.consum || []).map(sk).filter(Boolean);
+    g.shop = g.shop && g.shop.map(it => it.kind === 'joker' ? {...it, joker:jk(it.joker)} : it.kind === 'skill' ? {...it, skill:sk(it.skill)} : it)
+      .filter(it => (it.kind !== 'joker' || it.joker) && (it.kind !== 'skill' || it.skill));
+    g.boss = BOSSES.find(b => b.id === g.boss) || null;
+    g.anteBoss = BOSSES.find(b => b.id === g.anteBoss) || null;
+    // 旧存档会保存已算好的奖励和当时的显示文字。
+    for (const item of g.cashout || []) {
+      item.label = item.label
+        .replace(/^击败 .+$/, '挑战奖励')
+        .replace(/^(剩余出牌 \d+ 次)（每次 \$1）$/, '$1（每次奖励 1 积分）')
+        .replace(/^利息（每 \$5 得 \$(\d+)，最多 \$(\d+)）$/, '保留积分奖励（每 5 积分奖 $1 积分，最多 $2 积分）');
+    }
+    g.played = [];
+    g.busy = false;
+    G = Object.assign(newState(), g, {maxConsum:MAX_SKILLS});
+    uidc = Math.max(uidc, next);
+    if (!G.anteBoss) pickBoss();
+    return true;
+  } catch (e) { console.error(e); return false; }
+}
+function saveBest(){
+  const key = 'mini-balatro-best';
+  const best = Math.max(+(localStorage.getItem(key) || 0), Math.min(G.ante, 99));
+  localStorage.setItem(key, best);
+  return best;
+}
+
+// ================= 商店 =================
+function randJoker(){
+  const owned = new Set(G.jokers.map(j => j.def.id));
+  if (G.shop) G.shop.forEach(it => { if (it.kind === 'joker' && !it.sold) owned.add(it.joker.def.id); });
+  const r = Math.random();
+  const rar = r < 0.7 ? 1 : r < 0.95 ? 2 : 3;
+  const free = JOKERS.filter(d => !owned.has(d.id));
+  const pool = free.filter(d => d.rarity === rar);
+  return makeJoker(pick(pool.length ? pool : free.length ? free : JOKERS));
+}
+function genShop(){
+  const ex = new Set(G.jokers.map(j => j.def.id));
+  const items = [];
+  for (let i = 0; i < 2; i++) {
+    const r = Math.random(), rar = r < 0.7 ? 1 : r < 0.95 ? 2 : 3;
+    const free = JOKERS.filter(d => !ex.has(d.id));
+    const pool = free.filter(d => d.rarity === rar);
+    const j = makeJoker(pick(pool.length ? pool : free));
+    ex.add(j.def.id);
+    items.push({kind:'joker', joker:j, price:j.def.cost});
+  }
+  const usedP = new Set(), usedS = new Set();
+  for (let i = 0; i < 2; i++) {
+    if (Math.random() < 0.5) {
+      let t; do t = pick(HAND_ORDER); while (usedP.has(t));
+      usedP.add(t); items.push({kind:'planet', type:t, price:3});
+    } else {
+      let id; do id = randSkillId(); while (usedS.has(id));
+      usedS.add(id); items.push({kind:'skill', skill:makeSkill(id), price:3});
+    }
+  }
+  return items;
+}
+function buy(i){
+  const it = G.shop[i];
+  if (!it || it.sold) return;
+  if (!canAfford(it.price)) return toast('积分不足');
+  if (it.kind === 'joker') {
+    if (G.jokers.length >= G.maxJokers) return toast('小丑牌槽位已满，先回收一张');
+    G.jokers.push(it.joker);
+  } else if (it.kind === 'skill') {
+    if (G.consum.length >= G.maxConsum) return toast('技能卡槽已满，先使用或回收一张');
+    G.consum.push(it.skill);
+  } else {
+    G.levels[it.type]++;
+    G.jokers.forEach(j => j.def.onPlanet?.(j));
+    toast(`${PLANETS[it.type][1]} ${HANDS[it.type].name} 升到 等级 ${G.levels[it.type]}`);
+  }
+  G.money -= it.price;
+  it.sold = true;
+  render();
+}
+function reroll(){
+  if (!canAfford(G.rerollCost)) return toast('积分不足');
+  G.money -= G.rerollCost;
+  G.rerollCost++;
+  G.shop = genShop();
+  render();
+}
+
+function useSkill(uid){
+  if (G.busy) return;
+  const k = G.consum.find(x => x.uid === uid);
+  if (!k) return;
+  const d = k.def;
+  let sel = [];
+  if (d.sel) {
+    if (G.phase !== 'play') return toast('这张技能卡要在出牌阶段、选中手牌后使用');
+    sel = G.hand.filter(c => c.selected);
+    const [lo, hi] = d.sel;
+    if (sel.length < lo || sel.length > hi) return toast(`请先选中 ${lo === hi ? lo : lo + '~' + hi} 张手牌，再点「使用」`);
+  }
+  const idx = G.consum.indexOf(k);
+  G.consum.splice(idx, 1);
+  const msg = d.use(sel);
+  if (msg === false) { G.consum.splice(idx, 0, k); k.open = false; return renderJokers(); }
+  if (d.id !== 'fool') G.lastSkill = d.id;
+  G.skillUsed++;
+  sel.forEach(c => c.selected = false);
+  if (G.phase === 'play') sortHand();
+  render();
+  toast(`${d.icon} ${d.name}：${msg}`);
+  if (!reduceMotion.matches) {
+    for (const c of sel) cardEl(c)?.animate([
+      {boxShadow:'0 0 0 4px #ffcf69'}, {boxShadow:'0 0 0 12px transparent'}
+    ], {duration:450});
+  }
+}
+
+// ================= 渲染 =================
+function cardHTML(c, plain = false){
+  const red = c.suit === '♥' || c.suit === '♦';
+  const lab = rankLabel(c.rank);
+  const e = c.enh ? ENH[c.enh] : null;
+  const mid = isFace(c.rank) ? `<span class="face">${lab}</span>` : c.suit;
+  const title = [e && `${e.name}：${e.desc}`, c.extra && `这张牌额外 +${c.extra} 基础分`].filter(Boolean).join('\n');
+  return `<div class="card ${red ? 'red' : ''} ${e ? 'e-' + c.enh : ''} ${c.selected ? 'sel' : ''} ${!plain && isDebuffed(c) ? 'debuff' : ''}" ${plain ? '' : `data-act="card" data-id="${c.id}"`} ${title ? `title="${title}"` : ''}>
+    <div class="tl">${lab}<br>${c.suit}</div><div class="mid">${mid}</div><div class="br">${lab}<br>${c.suit}</div>
+    ${c.extra ? `<div class="xtag">+${c.extra}</div>` : ''}${e ? `<div class="etag">${e.tag}</div>` : ''}</div>`;
+}
+function jokerHTML(j, owned){
+  return `<div class="joker r${j.def.rarity} ${j.open ? 'open' : ''}" ${owned ? 'data-act="joker"' : ''} data-uid="${j.uid}">
+    <div class="jname">${j.def.name}</div><div class="jicon">${j.def.icon}</div><div class="jtag">${RARITY[j.def.rarity]}</div>
+    ${owned ? `<div class="tip" data-act="noop"><b>${j.def.name}</b>${j.def.desc(j)}</div>` : ''}
+    ${owned && j.open ? `<div class="jact"><button class="btn gray" data-act="jl" data-uid="${j.uid}">◀</button><button class="btn green" data-act="sell" data-uid="${j.uid}">回收 +${fmtPoints(sellValue(j))}</button><button class="btn gray" data-act="jr" data-uid="${j.uid}">▶</button></div>` : ''}
+  </div>`;
+}
+function skillHTML(k, owned){
+  const d = k.def;
+  return `<div class="joker skillc ${k.open ? 'open' : ''}" ${owned ? 'data-act="skill"' : ''} data-uid="${k.uid}">
+    <div class="jname">${d.name}</div><div class="jicon">${d.icon}</div><div class="jtag">技能</div>
+    ${owned ? `<div class="tip" data-act="noop"><b>${d.name}</b>${d.desc()}${d.sel ? '<br><small>先在出牌阶段选中手牌，再点「使用」</small>' : ''}</div>` : ''}
+    ${owned && k.open ? `<div class="jact"><button class="btn orange" data-act="useskill" data-uid="${k.uid}">使用</button><button class="btn green" data-act="sellskill" data-uid="${k.uid}">回收 +1 积分</button></div>` : ''}
+  </div>`;
+}
+function setHandUI(name, chips, mult){
+  $('#handName').innerHTML = name || '&nbsp;';
+  $('#chips').textContent = fmt(chips);
+  $('#mult').textContent = fmtM(mult);
+}
+function updatePreview(){
+  if (G.phase !== 'play' || G.busy) return;
+  const sel = G.hand.filter(c => c.selected);
+  $('#playArea').dataset.hint = sel.length ? `已选 ${sel.length} 张` : '选 1～5 张手牌';
+  if (!sel.length) return setHandUI(G.nextHandBonus ? `<small>下一手 +${G.nextHandBonus} 基础分</small>` : '', 0, 0);
+  const ev = evaluate(sel);
+  const [c, m] = baseOf(ev.type);
+  setHandUI(`${HANDS[ev.type].name} <small>等级${G.levels[ev.type]}</small>`, c + G.nextHandBonus, m);
+}
+function updateControls(){
+  const n = G.hand.filter(c => c.selected).length;
+  const p = document.querySelector('[data-act="play"]'), d = document.querySelector('[data-act="discard"]');
+  if (p) p.disabled = G.busy || !n || G.hands <= 0;
+  if (d) d.disabled = G.busy || !n || G.discards <= 0;
+}
+
+function renderSide(){
+  const b = blindInfo(G.blindIdx);
+  const live = ['play','over','cashout'].includes(G.phase);
+  $('#blindBox').style.setProperty('--accent', b.color);
+  $('#blindName').textContent = b.name;
+  $('#blindEffect').textContent = b.boss ? b.boss.desc : '';
+  $('#target').textContent = fmt(b.target);
+  $('#reward').textContent = fmtPoints(b.reward);
+  $('#roundScore').textContent = fmt(live ? G.score : 0);
+  updateScoreTrack(live ? G.score : 0, b.target);
+  $('#hands').textContent = live ? G.hands : G.handsPer;
+  $('#discards').textContent = live ? G.discards : G.discardsPer;
+  $('#money').textContent = fmt(G.money);
+  $('#ante').textContent = `${G.ante}/8`;
+  $('#round').textContent = G.round;
+  $('[data-act="restart"]').disabled = G.busy;
+  $('#speedBtn').textContent = `速度 ×${G.speed === 1 ? 1 : 2}`;
+  if (G.phase !== 'play') setHandUI('', 0, 0);
+}
+function renderJokers(){
+  $('#jokers').innerHTML = G.jokers.map(j => jokerHTML(j, true)).join('') || '<div class="empty">还没有小丑牌，完成挑战后可到商店用积分兑换</div>';
+  $('#jokerCount').textContent = `${G.jokers.length}/${G.maxJokers}`;
+  const emptySlots = '<div class="skill-slot" aria-hidden="true">技能空位</div>'.repeat(Math.max(0, G.maxConsum - G.consum.length));
+  $('#consum').innerHTML = G.consum.map(k => skillHTML(k, true)).join('') + emptySlots;
+  $('#consumCount').textContent = `${G.consum.length}/${G.maxConsum}`;
+}
+function renderStage(){
+  const st = $('#stage');
+  if (G.phase === 'play' || G.phase === 'over') {
+    st.innerHTML = `
+      <div id="playArea">${G.played.map(c => cardHTML(c)).join('')}</div>
+      <div id="handRow"><div id="hand">${G.hand.map(c => cardHTML(c)).join('')}</div>
+        <div id="deckPile"><div class="card back"></div><div>${G.deck.length}/${G.fullDeck.length}</div></div></div>
+      <div id="controls">
+        <button class="btn blue" data-act="play">出牌</button>
+        <div class="sortbox"><div>排序</div><div>
+          <button class="btn small ${G.sortMode === 'rank' ? 'orange' : 'gray'}" data-act="sort" data-mode="rank">点数</button>
+          <button class="btn small ${G.sortMode === 'suit' ? 'orange' : 'gray'}" data-act="sort" data-mode="suit">花色</button></div></div>
+        <button class="btn red" data-act="discard">弃牌</button>
+      </div>`;
+    updateControls();
+  } else if (G.phase === 'blind') {
+    st.innerHTML = `<section class="challenge-page"><h1>第 ${G.ante} 关</h1><div class="blinds">${[0, 1, 2].map(i => {
+      const b = blindInfo(i);
+      const [tint, stamp, suit] = [
+        ['#a1dfc6','#185d55','♣'], ['#f4cf78','#795015','♦'], ['#f0a8b8','#822d4b','♠']
+      ][i];
+      const status = i === G.blindIdx ? `<button class="btn orange" data-act="select">开始挑战</button>` : i < G.blindIdx ? '<div class="status">已完成 ✓</div>' : '<div class="status">即将到来</div>';
+      return `<div class="blind-card ${i === G.blindIdx ? 'active' : ''}" style="--tint:${tint};--stamp:${stamp}">
+        <div class="ticket-art" aria-hidden="true"><i>${suit}</i><i>${b.icon}</i></div><div class="bname">${b.name}</div>
+        <div>至少得分<div class="tgt">${fmt(b.target)}</div></div>
+        <div>奖励 <span class="g">${fmtPoints(b.reward)}</span></div>
+        <div class="beff">${b.boss ? b.boss.desc : '无额外规则'}</div><div class="ticket-foot">${status}</div></div>`;
+    }).join('')}</div></section>`;
+  } else if (G.phase === 'cashout') {
+    const total = G.cashout.reduce((s, x) => s + x.v, 0);
+    st.innerHTML = `<div class="panel"><h2>挑战完成！</h2>
+      <div class="cash-row"><span>得分</span><span>${fmt(G.score)} / ${fmt(G.target)}</span></div>
+      ${G.cashout.map(x => `<div class="cash-row"><span>${x.label}</span><b>${fmtPoints(x.v)}</b></div>`).join('')}
+      <button class="btn orange full" data-act="cashout">领取 ${fmtPoints(total)}</button></div>`;
+  } else if (G.phase === 'shop') {
+    st.innerHTML = `<div class="shop panel"><h2>卡牌商店</h2>
+      <div class="shop-items">${G.shop.map((it, i) => {
+        let card, desc;
+        if (it.kind === 'joker') { card = jokerHTML(it.joker, false); desc = it.joker.def.desc(it.joker); }
+        else if (it.kind === 'skill') { card = skillHTML(it.skill, false); desc = it.skill.def.desc(); }
+        else {
+          const h = HANDS[it.type], [pn, pi] = PLANETS[it.type];
+          card = `<div class="planet"><div class="jname">${pn}</div><div class="jicon">${pi}</div><div class="jtag">星球</div></div>`;
+          desc = `<b>${h.name}</b> 升级（当前 等级${G.levels[it.type]}）<br>${C(h.lc)} ${M(h.lm)}`;
+        }
+        return `<div class="shop-item ${it.sold ? 'sold' : ''}"><div class="price">${fmtPoints(it.price)}</div>${card}<div class="sdesc">${desc}</div>
+          <button class="btn green small" data-act="buy" data-i="${i}" ${it.sold || !canAfford(it.price) ? 'disabled' : ''}>${it.sold ? '已兑换' : '兑换'}</button></div>`;
+      }).join('')}</div>
+      <div class="shop-actions"><button class="btn green" data-act="reroll" ${canAfford(G.rerollCost) ? '' : 'disabled'}>刷新 · ${fmtPoints(G.rerollCost)}</button>
+        <button class="btn orange" data-act="next">下一项挑战 ▶</button></div>
+      <div style="text-align:center;font-size:13px;opacity:.7">点击上方自己的小丑牌可以回收或调整顺序（结算从左到右）；技能卡放在右上角的技能槽里</div></div>`;
+  }
+}
+function render(){ renderSide(); renderJokers(); renderStage(); updatePreview(); saveGame(); }
+
+// ================= 结算动画 =================
+const cardEl = c => document.querySelector(`#stage .card[data-id="${c.id}"]`);
+const jokerEl = j => document.querySelector(`#jokers .joker[data-uid="${j.uid}"]`);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function moveCard(el, origin, delay){
+  if (reduceMotion.matches || !el || !origin) return;
+  const destination = el.getBoundingClientRect();
+  const dx = (origin.left - destination.left) / S, dy = (origin.top - destination.top) / S;
+  el.animate([{translate:`${dx}px ${dy}px`, rotate:'-6deg'}, {translate:'0 0', rotate:'0deg'}],
+    {duration:250 * G.speed, delay:delay * G.speed, fill:'backwards', easing:'cubic-bezier(.18,.65,.28,1)'});
+}
+function dealIn(cards){
+  if (reduceMotion.matches || !cards.length) return;
+  const origin = $('#deckPile .back').getBoundingClientRect();
+  cards.forEach((card,i) => moveCard(cardEl(card), origin, i * 27));
+}
+function paperShower(host){
+  if (reduceMotion.matches) return;
+  const layer = document.createElement('div');
+  layer.className = 'celebration';
+  layer.setAttribute('aria-hidden','true');
+  const colors = ['#ffcf69','#9ce7ce','#ffa4aa','#9ccfff'];
+  for (let i = 0; i < 28; i++) {
+    const slip = document.createElement('i');
+    slip.style.left = `${(i * 37) % 100}%`;
+    slip.style.background = colors[i % colors.length];
+    slip.style.animationDelay = `${(i * 41) % 290}ms`;
+    slip.style.setProperty('--drift', `${(i * 31) % 110 - 55}px`);
+    slip.style.setProperty('--turn', `${(i % 2 ? 1 : -1) * (170 + i * 9)}deg`);
+    layer.append(slip);
+  }
+  host.append(layer);
+  setTimeout(() => layer.remove(), 1400);
+}
+function updateScoreTrack(score, target){
+  $('#scoreFill').style.transform = `scaleX(${Math.min(1, score / (target || 1))})`;
+}
+function pop(el){ if (!el) return; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+function float(el, text, cls){
+  if (!el) return;
+  const r = el.getBoundingClientRect(), o = $('#root').getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'float ' + cls; f.textContent = text;
+  f.style.left = ((r.left + r.width / 2 - o.left) / S) + 'px'; f.style.top = ((r.top - o.top) / S - 4) + 'px';
+  $('#root').appendChild(f);
+  setTimeout(() => f.remove(), 1000);
+}
+function countUp(el, from, to, ms){
+  return new Promise(res => {
+    const t0 = Date.now();
+    const iv = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / ms);
+      el.textContent = fmt(from + (to - from) * k);
+      if (k >= 1) { clearInterval(iv); res(); }
+    }, 16);
+  });
+}
+async function animateScore(res){
+  const n = res.steps.length;
+  const sp = G.speed * (n > 40 ? 0.4 : n > 16 ? 0.65 : 1);
+  const d = ms => sleep(ms * sp);
+  setHandUI(`${HANDS[res.type].name} <small>等级${G.levels[res.type]}</small>`, res.baseChips, res.baseMult);
+  await d(300);
+  G.played.forEach(c => cardEl(c)?.classList.add(res.scoring.includes(c) ? 'scoring' : 'dim'));
+  await d(400);
+  for (const st of res.steps) {
+    const el = st.joker ? jokerEl(st.joker) : cardEl(st.card);
+    if (st.card && st.joker) pop(cardEl(st.card));
+    pop(el); float(el, st.text, st.cls);
+    if (st.money) { G.money += st.money; $('#money').textContent = fmt(G.money); pop($('#money')); }
+    $('#chips').textContent = fmt(st.chips);
+    $('#mult').textContent = fmtM(st.mult);
+    if (st.cls === 'c' || st.cls === 'm' || st.cls === 'x') pop(st.cls === 'c' ? $('#chips') : $('#mult'));
+    await d(420);
+  }
+  for (const c of res.broken) float(cardEl(c), '碎了！', 'debuff');
+  await d(300);
+  $('#handName').innerHTML = `<span class="total">${fmt(res.total)}</span>`;
+  const result = document.createElement('div');
+  result.className = 'hand-result';
+  result.textContent = `${HANDS[res.type].name} +${fmt(res.total)} 分`;
+  $('#playArea').append(result);
+  await d(500);
+  const from = G.score;
+  G.score += res.total;
+  updateScoreTrack(G.score, G.target);
+  await countUp($('#roundScore'), from, G.score, 500 * sp);
+  await d(400);
+}
+
+// ================= 交互 =================
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return closeMenus();
+  const act = t.dataset.act;
+  const uid = +t.dataset.uid;
+  const jIdx = G.jokers.findIndex(j => j.uid === uid);
+  switch (act) {
+    case 'noop': return;
+    case 'card': {
+      if (G.busy || G.phase !== 'play') return;
+      const c = G.hand.find(x => x.id === +t.dataset.id);
+      if (!c) return;
+      if (!c.selected && G.hand.filter(x => x.selected).length >= 5) return toast('最多选择 5 张牌');
+      c.selected = !c.selected;
+      t.classList.toggle('sel', c.selected);
+      updatePreview(); updateControls();
+      return;
+    }
+    case 'play': return play();
+    case 'discard': return discard();
+    case 'sort': if (G.busy) return; G.sortMode = t.dataset.mode; sortHand(); return render();
+    case 'select': return startBlind();
+    case 'cashout': return cashOut();
+    case 'buy': return buy(+t.dataset.i);
+    case 'reroll': return reroll();
+    case 'next': G.phase = 'blind'; return render();
+    case 'joker': case 'skill': {
+      if (G.busy) return;
+      const x = act === 'joker' ? G.jokers[jIdx] : G.consum.find(k => k.uid === uid);
+      if (!x) return;
+      const was = x.open;
+      [...G.jokers, ...G.consum].forEach(y => y.open = false);
+      x.open = !was;
+      return renderJokers();
+    }
+    case 'sell': {
+      if (G.busy || jIdx < 0) return;
+      const j = G.jokers[jIdx], v = sellValue(j);
+      G.money += v;
+      G.jokers.splice(jIdx, 1);
+      toast(`回收 ${j.def.name}，获得 ${fmtPoints(v)}`);
+      return render();
+    }
+    case 'useskill': return useSkill(uid);
+    case 'sellskill': {
+      if (G.busy) return;
+      const k = G.consum.find(x => x.uid === uid);
+      if (!k) return;
+      G.consum = G.consum.filter(x => x !== k);
+      G.money += 1;
+      toast(`回收 ${k.def.name}，获得 1 积分`);
+      return render();
+    }
+    case 'jl': case 'jr': {
+      if (G.busy || jIdx < 0) return;
+      const k = act === 'jl' ? jIdx - 1 : jIdx + 1;
+      if (k < 0 || k >= G.jokers.length) return;
+      [G.jokers[jIdx], G.jokers[k]] = [G.jokers[k], G.jokers[jIdx]];
+      renderJokers();
+      return saveGame();
+    }
+    case 'speed': G.speed = G.speed === 1 ? 0.5 : 1; renderSide(); return saveGame();
+    case 'info': return showInfo();
+    case 'collection': return showCollection();
+    case 'col': return showCollection(t.dataset.tab);
+    case 'help': return showHelp();
+    case 'restart': if (confirm('确定要放弃当前这局，重新开始吗？')) newGame(); return;
+    case 'new': return newGame();
+    case 'endless': G.endless = true; saveGame(); return hideOverlay();
+    case 'close': return hideOverlay();
+  }
+});
+$('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay' && G.phase !== 'over' && !(G.ante === 9 && !G.endless)) hideOverlay(); });
+
+const HAND_EXAMPLES = {
+  straight_flush:['9♥ 10♥ J♥ Q♥ K♥', '5 张同花色，且点数连续'],
+  four:['7♠ 7♥ 7♣ 7♦ 2♠', '4 张点数相同，若有 5 张同点则取前 4 张'],
+  full_house:['K♠ K♥ K♦ 4♣ 4♠', '3 张点数相同 + 1 个对子'],
+  flush:['2♦ 6♦ 9♦ J♦ A♦', '5 张同花色，点数随意'],
+  straight:['5♣ 6♥ 7♠ 8♦ 9♣', '5 张点数连续，花色随意（A2345 也算）'],
+  three:['Q♠ Q♥ Q♣ 3♦ 8♠', '3 张点数相同'],
+  two_pair:['10♠ 10♦ 4♥ 4♣ A♠', '2 个不同的对子'],
+  pair:['A♥ A♣ 5♦ 9♠ J♥', '2 张点数相同'],
+  high:['K♠ 9♥ 7♦ 4♣ 2♠', '组不成以上牌型，只有最大的 1 张计分'],
+};
+const parseCards = s => s.split(' ').map((t, i) => ({id:-1 - i, suit:t.slice(-1), rank:{J:11, Q:12, K:13, A:14}[t.slice(0, -1)] || +t.slice(0, -1)}));
+const miniCard = (c, on = true) => `<span class="mc ${c.suit === '♥' || c.suit === '♦' ? 'red' : ''} ${on ? '' : 'off'}">${rankLabel(c.rank)}<br>${c.suit}</span>`;
+function showInfo(){
+  const lvVals = k => { const h = HANDS[k], lv = G.levels[k]; return [h.chips + h.lc * (lv - 1), h.mult + h.lm * (lv - 1)]; };
+  const rows = HAND_ORDER.map(k => {
+    const [ex, rule] = HAND_EXAMPLES[k];
+    const cards = parseCards(ex), sc = new Set(evaluate(cards).scoring);
+    const [c, m] = lvVals(k);
+    return `<tr><td class="hn"><b>${HANDS[k].name}</b><small>${rule}</small></td><td>${cards.map(x => miniCard(x, sc.has(x))).join('')}</td>
+      <td>${G.levels[k]}</td><td class="c">${c}</td><td class="m">${m}</td><td>${G.handPlays[k] || 0}</td></tr>`;
+  }).join('');
+  const [pc, pm] = lvVals('pair');
+  const demo = parseCards('K♠ K♥ 5♦');
+  showOverlay(`<h2>牌型等级</h2>
+    <div class="legend">亮的牌参与计分，暗的牌只是跟着打出去、不加基础分</div>
+    <table class="info-table"><tr><th>牌型</th><th>示例</th><th>等级</th><th>基础分</th><th>倍率</th><th>已打出</th></tr>${rows}</table>
+    <div class="explain">
+      <div><h3>每张牌能加多少基础分</h3>
+        ${parseCards('2♠ 5♥ 10♣').map(x => miniCard(x)).join('')} 按牌面数字<br>
+        ${parseCards('J♦ Q♠ K♥').map(x => miniCard(x)).join('')} 都是 10　${miniCard(parseCards('A♣')[0])} 是 11<br>
+        <small>花色只影响同花、同花顺和部分小丑牌</small></div>
+      <div><h3>计分举例</h3>
+        打出 ${demo.map((x, i) => miniCard(x, i < 2)).join('')}，牌型是<b>对子</b>（等级${G.levels.pair}：<span class="c">${pc}</span> 基础分 × <span class="m">${pm}</span> 倍率）。
+        两张 K 各加 10 基础分，5♦ 不计分。<br>
+        得分 = (<span class="c">${pc} + 10 + 10</span>) × <span class="m">${pm}</span> = <b class="g">${(pc + 20) * pm}</b>，之后再结算小丑牌。</div>
+    </div>
+    <div class="btn-row"><button class="btn gray" data-act="close">关闭</button></div>`, 'wide');
+}
+function showCollection(tab = 'joker'){
+  const tabs = [['joker', `小丑牌 (${JOKERS.length})`], ['skill', `技能卡 (${SKILLS.length})`], ['enh', `增强牌 (${Object.keys(ENH).length})`]];
+  let body;
+  if (tab === 'joker') {
+    body = [1, 2, 3].map(r => `<div class="col-h r${r}">${RARITY[r]}（${JOKERS.filter(d => d.rarity === r).length} 张）</div>` +
+      JOKERS.filter(d => d.rarity === r).map(d => `<div class="col-item r${r}"><span class="ci">${d.icon}</span><div><b>${d.name}</b> <span class="g">${fmtPoints(d.cost)}</span><div class="cd">${d.desc(makeJoker(d))}</div></div></div>`).join('')).join('');
+  } else if (tab === 'skill') {
+    body = `<div class="col-h" style="--rc:#ffd36b">在商店用 3 积分兑换，放进技能槽后点击使用。标注「选中手牌」的要在出牌阶段先选牌</div>` +
+      SKILLS.map(d => `<div class="col-item" style="--rc:#ffd36b"><span class="ci">${d.icon}</span><div><b>${d.name}</b>${d.sel ? ' <small>选中手牌</small>' : ''}<div class="cd">${d.desc()}</div></div></div>`).join('');
+  } else {
+    body = `<div class="col-h" style="--rc:#ffd36b">用技能卡把手牌变成增强牌，效果永久留在你的牌组里</div>` +
+      Object.entries(ENH).map(([k, e]) => `<div class="col-item enh" style="--rc:#ffd36b">${cardHTML({id:0, rank:13, suit:'♠', enh:k}, true)}<div><b>${e.name}</b><div class="cd">${e.desc}</div></div></div>`).join('');
+  }
+  showOverlay(`<h2>📖 图鉴</h2><div class="tabs">${tabs.map(([k, name]) => `<button class="btn small ${k === tab ? 'orange' : 'gray'}" data-act="col" data-tab="${k}">${name}</button>`).join('')}</div>
+    <div class="col-grid">${body}</div><div class="btn-row"><button class="btn gray" data-act="close">关闭</button></div>`, 'wide');
+}
+function showHelp(){
+  showOverlay(`<h2>玩法说明</h2>
+    <div class="quick-start"><span class="sample">${parseCards('7♠ 7♥').map(c => miniCard(c)).join('')}</span><p>两张点数相同的牌可以凑成<b>对子</b>。选好手牌，按「出牌」计分。</p></div>
+    <p>每次选 1～5 张。想换牌就按「弃牌」。在出牌次数用完前达到目标分数，就能领取积分。</p>
+    <details><summary>计分、技能和更多规则</summary><ul>
+    <li>得分 = <span class="c">基础分</span> × <span class="m">倍率</span>。牌型决定初始的基础分和倍率。参与计分的牌按点数增加基础分（A 加 11，J、Q、K 各加 10）。</li>
+    <li>每次挑战通常有 4 次出牌、3 次弃牌，出牌次数用完前达到目标分数就过关。</li>
+    <li>每关依次完成练习挑战、进阶挑战和关底挑战。关底挑战有特别规则，完成第 8 关就通关。</li>
+    <li>完成挑战可领取积分。没用完的出牌次数和保留的积分也有奖励。用积分在商店兑换 <b>小丑牌</b>（最多 5 张）、<b>星球牌</b>（升级牌型）和 <b>技能卡</b>。</li>
+    <li>小丑牌从左到右结算，把 <span class="x">×倍率</span> 的小丑放在右边通常得分更高。点击自己的小丑牌可以回收或移动。</li>
+    <li><b>技能卡</b>放在右上角的技能槽（最多 ${MAX_SKILLS} 张），点击后选「使用」。改牌类的技能卡要先在出牌阶段选中手牌。</li>
+    <li>技能卡能把牌变成 <b>增强牌</b>（加成、倍率、玻璃、钢铁、黄金、幸运、万能），也能改花色、加点数、复制或摧毁牌，这些改动会永久留在你的牌组里。</li>
+    <li>点左边 <b>牌型等级</b> 看每种牌型的示例和计分举例，点 <b>图鉴</b> 看全部小丑牌、技能卡和增强牌。</li>
+    <li>进度会自动保存在这台电脑的浏览器里，关掉页面再打开会接着玩；换浏览器或清除浏览器数据后存档会丢失。</li>
+  </ul></details><div class="btn-row"><button class="btn orange" data-act="close">回到牌桌</button></div>`);
+}
+
+let S = 1;
+function fit(){
+  if (matchMedia('(max-width:720px) and (orientation:portrait)').matches) {
+    S = 1;
+    $('#root').style.transform = 'none';
+    return;
+  }
+  S = Math.min(innerWidth / 1280, innerHeight / 800) || 1;
+  $('#root').style.transform = `translate(-50%,-50%) scale(${S})`;
+}
+addEventListener('resize', fit);
+fit();
+if (loadGame()) {
+  render();
+  toast(`已继续上次进度：第 ${G.ante} 关 · 第 ${G.round} 回合`);
+  if (G.phase === 'shop' && G.ante === 9 && !G.endless) showWin();
+} else newGame();
+if (!localStorage.getItem('mini-balatro-seen2')) { localStorage.setItem('mini-balatro-seen2', '1'); showHelp(); }
+</script>
+</body>
+</html>

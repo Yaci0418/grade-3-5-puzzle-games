@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旋转拼豆</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#223c40;--muted:#496469;--table:#dcefe9;--sun:#ffe383;--paper:#fffdf3;color:var(--ink);font-family:"Nunito","PingFang SC","Microsoft YaHei",sans-serif}
+body{margin:0;min-height:100svh;background-color:var(--table);background-image:repeating-linear-gradient(0deg,transparent 0 29px,#75958c20 29px 30px),repeating-linear-gradient(90deg,transparent 0 29px,#75958c20 29px 30px)}
+main{width:min(920px,95%);margin:auto;padding:clamp(12px,3vh,32px) 0}
+header,.boardhead,.progress-row,.palettehead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:14px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,4vw,38px);letter-spacing:.04em;display:flex;gap:12px;align-items:center;font-weight:900}
+.logo{width:.86em;height:.86em;border:.24em solid #f36858;border-radius:36%;box-shadow:inset 0 1px 1px #6a3022,0 3px #b84a40;transform:rotate(-16deg)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,canvas:focus-visible{outline:3px solid #174eb3;outline-offset:3px}
+.switch,.action{background:var(--paper);border:2px solid var(--ink);border-radius:99px;padding:9px 17px;min-height:44px;font-weight:800;box-shadow:0 3px var(--ink)}
+button:active{translate:0 1px}
+.bench{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,1fr);gap:clamp(14px,3vw,34px);align-items:center}
+.board{position:relative;background:var(--sun);border:2px solid #735d34;border-radius:34px 34px 44px 44px;padding:clamp(13px,2vw,22px);box-shadow:inset 0 3px #fff2b1,inset 0 -5px #edc159,0 7px #b7bfa8}
+.boardhead{padding:0 6px 11px}
+h2{font-size:clamp(18px,2.5vw,25px);font-weight:900}
+.count{font-variant-numeric:tabular-nums;font-weight:800;font-size:14px;color:#5e512f}
+.plate{background:#fff9df;border:2px solid #d7ad54;border-radius:23px;box-shadow:inset 0 3px 6px #b98d492b;overflow:hidden}
+#board{width:100%;display:block;aspect-ratio:1/1;touch-action:none;cursor:crosshair}
+.progress-row{padding:12px 6px 1px;font-size:14px;font-weight:800}
+progress{height:13px;width:100%;flex:1;border:1px solid #9e853f;border-radius:10px;background:#f9efb9;overflow:hidden;appearance:none}
+progress::-webkit-progress-bar{background:#f9efb9}
+progress::-webkit-progress-value{background:#308874;border-radius:10px}
+progress::-moz-progress-bar{background:#308874}
+.palettehead{margin-bottom:6px}
+.instructions{font-size:15px;color:var(--muted);line-height:1.6}
+.trays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px;margin:17px 0}
+.tray{display:grid;justify-items:center;gap:6px;background:transparent;border:0;padding:3px 0;font-size:14px;font-weight:800;border-radius:16px}
+.wheel{width:clamp(58px,7.7vw,83px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f6f5e9 0 58%,#e4e2d5 59% 65%,#fffef5 66%);box-shadow:0 3px 0 1px #a3b4ac,inset 0 0 0 1px #98a9a1;position:relative}
+.tray[aria-pressed=true] .wheel{outline:3px solid #286d60;outline-offset:3px}
+.tray[aria-pressed=true] .name{background:#286d60;color:white}
+.name{padding:3px 10px;border-radius:99px}
+.rotor{position:absolute;inset:6%;transition:transform .32s ease-out}
+.seed{position:absolute;width:21%;height:21%;transform:translate(-50%,-50%);background:var(--bead);border-radius:38%;box-shadow:inset 1px 2px 1px #ffffff8a,inset -1px -2px 1px #0003,0 1px 1px #0003}
+.seed:after{content:"";position:absolute;inset:34%;background:#0005;border-radius:50%}
+.hub{position:absolute;inset:38%;border-radius:50%;background:var(--bead);display:grid;place-content:center;border:1px solid #0002;color:#142e32;font-size:14px}
+.hub:after{content:"";width:5px;height:5px;background:#0004;border-radius:50%}
+.tray.done .hub{background:#ddf4cf}
+.tray.done .hub:after{content:"✓";width:auto;height:auto;background:none}
+.tip{min-height:48px;display:flex;align-items:center;gap:10px;padding:10px 13px;background:#f9fff8;border-radius:13px;color:#31524b;font-size:14px;font-weight:700}
+.dot{width:17px;height:17px;flex:none;border-radius:38%;background:var(--bead);border:1px solid #0004;box-shadow:inset 1px 1px 1px #fff9}
+dialog{max-width:min(440px,92vw);border:2px solid var(--ink);border-radius:25px;background:var(--paper);color:var(--ink);padding:24px;box-shadow:0 7px #273e3f40}
+dialog::backdrop{background:#263f3f66}
+dialog p{margin:9px 0 15px;line-height:1.6}
+#level{font-size:13px;font-weight:750;color:#675529;margin-bottom:2px}
+#picker{width:min(520px,94vw);max-width:94vw;max-height:92svh;padding:clamp(14px,3vw,25px)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.choice{display:grid;grid-template-columns:minmax(34px,32%) 1fr;align-items:center;gap:6px;text-align:left;background:#fff7d7;border:1px solid #bfa768;border-radius:13px;padding:7px;color:var(--ink);line-height:1.45}
+.choice[aria-current=true]{border:2px solid #286d60;padding:6px}
+.choice canvas{width:100%;display:block}
+.choice small,.choice strong{display:block}
+.choice small{font-size:12px;color:#52645d}
+.choice strong{font-size:16px}
+dialog .actions{display:flex;flex-wrap:wrap;gap:10px}
+.primary{background:#a6dac3}
+[hidden]{display:none!important}
+@media(max-width:670px){
+ main{max-width:470px;padding:10px 0 15px}header{margin:0 4px 10px}
+ .bench{display:block}.board{padding:10px 12px 11px;border-radius:23px}.boardhead{padding-bottom:6px}
+ .palette{padding:13px 3px 0}.palettehead{margin-bottom:2px}
+ .trays{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:10px 0 5px}
+ .wheel{width:min(12.3vw,54px)}.name{padding:2px 4px;font-size:13px}.tray{gap:5px}.tip{min-height:36px;padding:7px 10px}
+}
+@media(prefers-reduced-motion:reduce){.rotor{transition:none}}
+</style>
+<main>
+ <header><h1><span class="logo" aria-hidden="true"></span>旋转拼豆</h1><button class="switch" id="choose">选关</button></header>
+ <div class="bench">
+  <section class="board" aria-labelledby="picture"><div class="boardhead"><div><div id="level"></div><h2 id="picture"></h2></div><span class="count" id="count"></span></div>
+   <div class="plate"><canvas id="board" tabindex="0" aria-label="拼豆板，用方向键移动，空格放豆"></canvas></div>
+   <div class="progress-row"><span>拼好啦</span><progress id="progress" aria-label="拼豆进度"></progress><span id="percent"></span></div>
+  </section>
+  <section class="palette" aria-labelledby="traytitle"><div class="palettehead"><h2 id="traytitle">我的豆盘</h2></div>
+   <p class="instructions">点豆盘选颜色，再点亮圈。按住滑一滑，可以连着拼。</p>
+   <div class="trays" id="trays"></div>
+   <div class="tip"><i class="dot" id="dot"></i><span id="tip" role="status"></span></div>
+  </section>
+ </div>
+</main>
+<dialog id="picker" aria-labelledby="picktitle"><h2 id="picktitle">选一关来拼</h2><div class="choices" id="choices"></div><button class="action" id="back">接着玩</button></dialog>
+<dialog id="celebrate" aria-labelledby="wintitle"><h2 id="wintitle">拼好啦！</h2><p id="win"></p><div class="actions"><button class="action primary" id="next">下一关</button><button class="action" id="again">再拼一次</button><button class="action" id="look">看看作品</button></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const colors={
+ R:['莓红','#ed625e'],G:['青绿','#51a97c'],Y:['金黄','#edb737'],
+ W:['奶白','#fffcf0'],B:['湖蓝','#61a8c8'],D:['可可','#765454']
+};
+const patterns=[
+ {name:'小蘑菇',difficulty:'入门',rows:[
+ '.......RRRRRRR.......','......RRRRRRRRR......',
+ '.....RRYYYYYRRRR.....','.....RRYYYYYRRRR.....',
+ '..RRRRRYYYYYRRRRRRR..','..RRRRRWYYYWRRRRRRR..',
+ '..RRRRRWYYYWRRRRRRR..','RRRRRRRRRRRRRRBBBBBRR',
+ 'RRRRRRRRRRRRRRBBBBBRR','RRRRRRRRRRRRRRRRRRRRR',
+ 'DDDDDDDDDDDDDDDDDDDDD','.......WWWWWWW.......',
+ '.......WWWWWWW.......','.......WWWWWWW.......',
+ '.......WWWWWWW.......','.......WWWWWWW.......',
+ '.....GGGWWWWWWGG.....','.....GGGGGGGGGGG.....']},
+ {name:'郁金香',difficulty:'入门',rows:[
+ '....RRRR..RRR..RRRR....','....RWWR..RRR..RRRR....',
+ '....RWWRRRRRRRRRRRR....','....RWWRRRRRRRRRRRR....',
+ '....RWWRYYRRRYYRRRR....','....RRRRYYRRRYYRRRR....',
+ '....RRRRYYYYYYYRRRR....','....RRRRYYYYYYYRRRR....',
+ '......RRRRRRRRRRR......','......RRRRRRRRRRR......',
+ '........RRRRRRR........','........RRRRRRR........',
+ '..........GGG..........','..GGGG....GGG....GBBB..',
+ '..GGGG....GGG....GBBB..','....GGGG..GGG..GBBBBG..',
+ '....GGGG..GGG..GBBBBG..','....GGGGGGGGGGGBBBG....',
+ '....GGGGGGGGGGGBBBG....','......GGGGGGGGGGG......',
+ '......GGGGGGGGGGG......','..........GDD..........',
+ '..........DDD..........','..........DDD..........']},
+ {name:'小金鱼',difficulty:'基础',rows:[
+ '............RRRRR..........','...........RRRRRRR.........',
+ '..........RRYYYRRRR........','.......YYYYYYYYYYYY........',
+ '.......YYYYYYYYYYYY........','.....YYYYYWWWYYYYYYY....BBB',
+ '.....YYYYYWWWYYYYYYY....BBB','...YYYYYYYWWDDWYYYYYYYGGBWW',
+ '...YYYYYYYWWDDYYYYYYGGGBWWW','...YYYYYYYWWWYYYYYYYGGGBWWW',
+ '..RYYYYYYYYYYYYRRYYYYYGGBBB','..RYYYYYYYYYYYYRRYYYYYGGBBB',
+ '...YYYYYYYYYYRRRRYYYYYGGBWW','.....YYYYYYYRYYYYYYY....BBB',
+ '.....YYYYYYYRYYYYYYY....BBB','.......YYYYYYYYYYYY........',
+ '.......YYYYYYYYYYYY........','..........RRYYYRR..........',
+ '............RRR............','............RRR............']},
+ {name:'小草莓',difficulty:'基础',rows:[
+ '...........GGG.........','...........GGG.........',
+ '.........GGG...........','.....GGGGGGGGG.GGG.....',
+ '.....GGGGGGGGG.GGG.....','......GGGGGGGGGGG......',
+ '......GGGGGGGGGGG......','...RRRRRGGGGRRRRRRRR...',
+ '...RRRRRGGGGRRRRRRRR...','..RRRRRRGGGRRRRRRRRRR..',
+ '..RWWWRRRRRRYYRRRRYYR..','..RWWBRRRRRRYYRRRRYYR..',
+ '..RWWBRRRYYRRRRRRRRRR..','..RBBBRRRYYRRRRRRRRRR..',
+ '..RRRRRRRRRRRRRYYRRRR..','..RRRRRRRRRRRRRYYRRRR..',
+ '...RRRYYRRRRDDRRRRRR...','...RRRRRRRRRRRRRRDRR...',
+ '...RRRRRRRRRRRRRRDRR...','.....RRRRYYRRRRRRR.....',
+ '.....RRRRYYRRRRRRR.....','......RRRRRRDDRRR......',
+ '......RRRRRRDDRRR......','........RRRRRRR........',
+ '.........RRRRR.........','.........RRRRR.........',
+ '...........R...........','...........R...........']},
+ {name:'小海龟',difficulty:'进阶',rows:[
+ '.....GGGGGG................','.....GGGGGG........GGGGG...',
+ '.....GGGGGG........GGGGG...','.....GGGGGG.....GGGGGGGGG..',
+ '......GGGGDDDDDDGGGGGDWWG..','......GGGGDDDDDDGGGGGDWWG..',
+ '......DDDDGYYYGGDDDGGGGGG..','.....DGGGGBBBBBBGGGDDGGG...',
+ '.....DGGGGBBBBBBGGGDDGGG...','...DDGYYYYGDDDGGYYYGGD.....',
+ '..GDDBBBGGDGGGDDGYYYYD.....','GGGDDGDDDDGRRRRGDDDGGD.....',
+ 'GGGDDGDDDDGRRRRGDDDGGD.....','..GDDBBBGGDGGGDDGYYYYD.....',
+ '...DDGYYYYGDDDGGYYYGGD.....','...DDGYYYYGDDDGGYYYGGD.....',
+ '.....DGGGGBBBBBBGGGDD......','......DDDDGYYYGGDDDGGG.....',
+ '......DDDDGYYYGGDDDGGG.....','.....GGGGGDDDDDD.GGGGGGG...',
+ '...GGGGGGG.........GGGGGG..','...GGGGGGG.........GGGGGG..',
+ '...GGGGG.............GGGG..']},
+ {name:'小火箭',difficulty:'进阶',rows:[
+ '............R............','............R............',
+ '..........RRRRR..........','.........RRRRRRR.........',
+ '.........RRRRRRR.........','.......RRRRRRRRRRR.......',
+ '.......WWWWWWWWWWW.......','.......WWWWWWWWWWW.......',
+ '......WWWWDDDDDWWWW......','......WWWWDDDDDWWWW......',
+ '......WWWDBBBBBDWWW......','......WDDBBBWBBBWWW......',
+ '......WDDBBBWBBBWWW......','......WWWDBBBBBDWWW......',
+ '......WWWDBBBBBDWWW......','......WWWWDDDDDWWWW......',
+ '....RRWGGGGGGGGGGGWRR....','....RRWGGGGGGGGGGGWRR....',
+ '...RRRWWWWRRRRRWWWWRRR...','.RRRRRWWWWRRYRRWWWWRRRRR.',
+ '.RRRRRWWWWRRYRRWWWWRRRRR.','RRRRRRWWWWRRYRRWWWWRRRRRR',
+ 'RRRRRRWWWWRRYRRWWWWRRRRRR','RRRR..WWWWRRRRRWWWW..RRRR',
+ 'RRR....DDDDDDDDDDD....RRR','RRR....DDDDDDDDDDD....RRR',
+ 'R......YYYRRRRRYYY......R','R......YYYRRRRRYYY......R',
+ '.......YYYRRYRRYYY.......','.........YRRYRRY.........',
+ '.........YRRYRRY.........','..........YYYYY..........',
+ '............Y............','............Y............']},
+ {name:'礼物袜',difficulty:'挑战',rows:[
+ '..........GG..GGG........','........GGYYGGYYYG.......',
+ '........GGYYGGYYYG.......','......RRRRGGGGGGG.YYY....',
+ '......RYRRR.GG...YRYY....','......RYRRR.GG...YRYY....',
+ '......RYRRRGGGGGGRRRRR...','......RRRRRGYYGGGGRYYR...',
+ '......RRRRRGYYGGGGRYYR...','....DDDDDDDDDDDDDDDDDDDD.',
+ '....WWWWWWWWWWWWWWWWWWWW.','....WWWWWWWWWWWWWWWWWWWW.',
+ '....WWWBWWWBWWWBBWWBBWWW.','....DDDDDDDDDDDDDDDDDDDD.',
+ '........RRRRRRRRRRRRRR...','........RRRRRRRRRRRRRR...',
+ '........RRRRWWWRRRRRRR...','........RRRWWWWWWRRRRR...',
+ '........RRRWWWWWWRRRRR...','.......RRRRRWWWRRRRRRR...',
+ '....DDDRRRRRRRRRRRRWWW...','....DDDRRRRRRRRRRRRWWW...',
+ '...DWWWDRRRRRRRRRRWWWW...','.DDWWWWWDDRRRRRRRRWWWW...',
+ '.DDWWWWWDDRRRRRRRRWWWW...','.DDWWWWWDDRRRRRRRRRWWD...',
+ '...DWWWDRRRRRRRRRRDDD....','...DWWWDRRRRRRRRRRDDD....',
+ '.....DDDDDDDDDDDD........']},
+ {name:'花蝴蝶',difficulty:'挑战',rows:[
+ '..........D.......D..........','.DDDDD.....D.....D.....DDDDD.',
+ '.DDDDD.....D.....D.....DDDDD.','DYYYRRDD....DD.DD....DDRRYYYD',
+ 'DYYYRRRRDD....D....DDRRRRYYYD','DRRRWWWRRRD.DDDDD.DRRRWWWRRRD',
+ 'DRRRWWWRRRD.DDDDD.DRRRWWWRRRD','DRRWWWBBRRRDDDDDDDRRRBBWWWRRD',
+ 'DRRWBBBBBBRRDDDDDRRBBBBBBWRRD','DRRRBBBYYYRRDDDDDRRYYYBBBRRRD',
+ 'DRRRBBBYYYRRDDDDDRRYYYBBBRRRD','.DDRRRYYYYGGDDDDDGGYYYYRRRDD.',
+ '...DDDGGGGGGDDDDDGGGGGGDDD...','......DDRRRRDDDDDRRRRDD......',
+ '......DDRRRRDDDDDRRRRDD......','...DDDGGGGYYDDDDDYYGGGGDDD...',
+ '.DDGGGGBBBYYDDDDDYYBBBGGGGDD.','.DDGGGWWBBBGDDDDDGBBBWWGGGDD.',
+ '.DDGGGWWBBBGDDDDDGBBBWWGGGDD.','...DGGGWWWGGDDDDDGGWWWGGGD...',
+ '....DDGGGGGD..D..DGGGGGDD....','....DDYYDDD...D...DDDYYDD....',
+ '....DDYYDDD...D...DDDYYDD....','......DD......D......DD......']}
+];
+const board=$('board'),ctx=board.getContext('2d');
+const sessions=new Map();
+const completed=new Set();
+let current=0,cells=[],indices=new Map(),filled,order,selected,layout,cursor=0,showCursor=false,drag=null;
+let turns={},frame=0;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function artwork(pattern){
+ const items=[];
+ pattern.rows.forEach((row,y)=>[...row].forEach((color,x)=>{if(colors[color])items.push({x,y,color})}));
+ return items;
+}
+function coords(canvas,items){
+ const w=Math.max(...items.map(p=>p.x))+1,h=Math.max(...items.map(p=>p.y))+1;
+ const size=Math.min(canvas.width/(w+1.8),canvas.height/(h+1.8));
+ return {size,left:(canvas.width-w*size)/2,top:(canvas.height-h*size)/2};
+}
+function circle(c,x,y,r,fill){
+ c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();
+}
+function bead(c,x,y,s,color,full,active){
+ const hue=colors[color][1],r=s*.45;
+ c.save();c.translate(x,y);
+ c.beginPath();c.roundRect(-r,-r,2*r,2*r,s*.28);
+ c.fillStyle=full?hue:'#fffaf0';c.fill();
+ if(!full){c.globalAlpha=.46;c.fillStyle=hue;c.fill();c.globalAlpha=1}
+ c.strokeStyle=active?'#276f61':full?'#573a383e':'#6c635b53';
+ c.lineWidth=active?s*.095:s*.042;c.stroke();
+ if(full){
+  c.beginPath();c.arc(-s*.02,-s*.025,s*.31,3.45,4.85);
+  c.strokeStyle='#ffffff9c';c.lineWidth=s*.075;c.lineCap='round';c.stroke();
+  circle(c,0,s*.028,s*.134,'#ffffff88');circle(c,0,0,s*.13,'#4b393a99');
+ }else{circle(c,0,0,s*.12,active?'#367e6d':'#75665755')}
+ c.restore();
+}
+function draw(){
+ const n=board.width;ctx.clearRect(0,0,n,n);
+ layout=coords(board,cells);
+ const {size:s,left,top}=layout;
+ for(let y=top+s/2-s*Math.ceil(top/s+1);y<n;y+=s){
+  for(let x=left+s/2-s*Math.ceil(left/s+1);x<n;x+=s)circle(ctx,x,y,s*.046,'#d7cda4');
+ }
+ cells.forEach(({x,y,color},i)=>{
+  const cx=left+(x+.5)*s,cy=top+(y+.5)*s;
+  bead(ctx,cx,cy,s,color,filled.has(i),!filled.has(i)&&color===selected);
+  if(showCursor&&i===cursor){ctx.strokeStyle='#173984';ctx.lineWidth=s*.1;ctx.strokeRect(cx-s*.49,cy-s*.49,s*.98,s*.98)}
+ });
+}
+function resize(){
+ const pixels=Math.max(1,Math.round(board.clientWidth*Math.min(devicePixelRatio||1,3)));
+ if(board.width!==pixels||board.height!==pixels){board.width=pixels;board.height=pixels}
+ draw();
+}
+function queueDraw(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
+function leftFor(color){return cells.reduce((n,c,i)=>n+(c.color===color&&!filled.has(i)),0)}
+function status(message){
+ $('tip').textContent=message||`找找${colors[selected][0]}色的亮圈，点一下试试。`;
+ $('dot').style.setProperty('--bead',colors[selected][1]);
+}
+function select(color){
+ selected=color;for(const b of $('trays').children)b.setAttribute('aria-pressed',b.dataset.color===color);
+ status(leftFor(color)?'':`这盘${colors[color][0]}色已经拼好啦。`);queueDraw();
+}
+function update(){
+ $('count').textContent=`${filled.size} / ${cells.length} 颗`;
+ $('progress').max=cells.length;$('progress').value=filled.size;$('percent').textContent=Math.floor(100*filled.size/cells.length)+'%';
+ for(const b of $('trays').children){
+  const key=b.dataset.color,remaining=leftFor(key);
+  b.classList.toggle('done',remaining===0);
+  b.setAttribute('aria-label',`${colors[key][0]}色豆盘，还剩${remaining}颗`);
+ }
+}
+function start(index){
+ current=index;cells=artwork(patterns[index]);indices=new Map(cells.map((c,i)=>[`${c.x},${c.y}`,i]));
+ if(!sessions.has(index))sessions.set(index,new Set());
+ filled=sessions.get(index);order=Object.keys(colors).filter(k=>cells.some(c=>c.color===k));
+ turns={};drag=null;showCursor=false;cursor=0;$('picture').textContent=patterns[index].name;
+ $('level').textContent=`第 ${index+1} 关 · ${patterns[index].difficulty}`;
+ $('trays').replaceChildren();
+ for(const k of order){
+  const b=document.createElement('button');b.className='tray';b.dataset.color=k;b.style.setProperty('--bead',colors[k][1]);
+  const wheel=document.createElement('span');wheel.className='wheel';
+  const rotor=document.createElement('span');rotor.className='rotor';
+  for(let j=0;j<8;j++){
+   const a=j*Math.PI/4,node=document.createElement('i');node.className='seed';node.style.left=(50+36*Math.sin(a))+'%';node.style.top=(50-36*Math.cos(a))+'%';rotor.append(node);
+  }
+  const hub=document.createElement('i');hub.className='hub';wheel.append(rotor,hub);
+  const label=document.createElement('span');label.className='name';label.textContent=colors[k][0];
+  b.append(wheel,label);b.onclick=()=>select(k);$('trays').append(b);turns[k]=0;
+ }
+ select(order.find(k=>leftFor(k))||order[0]);update();resize();
+ if(filled.size===cells.length)status('这幅已经拼好啦，选关时可以再拼一次。');
+}
+function place(i){
+ if(i===undefined||filled.has(i)||filled.size===cells.length)return;
+ if(cells[i].color!==selected){status(`这里要用${colors[cells[i].color][0]}色，点一下它的豆盘吧。`);return}
+ const color=selected,b=$('trays').querySelector(`[data-color="${color}"]`);
+ filled.add(i);turns[color]+=45;b.querySelector('.rotor').style.transform=`rotate(${turns[color]}deg)`;
+ if(!reduceMotion.matches){
+  const s=board.getBoundingClientRect(),w=b.querySelector('.hub').getBoundingClientRect();
+  const fromX=w.left+w.width/2,fromY=w.top+w.height/2,ratio=s.width/board.width;
+  const endX=s.left+(layout.left+(cells[i].x+.5)*layout.size)*ratio,endY=s.top+(layout.top+(cells[i].y+.5)*layout.size)*ratio;
+  const dot=document.createElement('i');dot.className='dot';Object.assign(dot.style,{position:'fixed',pointerEvents:'none',left:`${fromX-8}px`,top:`${fromY-8}px`,background:colors[color][1]});
+  document.body.append(dot);
+  const flight=dot.animate([{transform:'translate(0,0)'},{transform:`translate(${endX-fromX}px,${endY-fromY}px) scale(.7)`}],{duration:210,easing:'ease-out'});
+  flight.onfinish=()=>dot.remove();
+ }
+ update();queueDraw();
+ if(filled.size===cells.length){
+  completed.add(current);status('每颗豆子都找到家啦！');
+  $('wintitle').textContent=completed.size===patterns.length?'八幅都拼好啦！':`第 ${current+1} 关完成！`;
+  $('win').textContent=`你用 ${cells.length} 颗豆子拼出了${patterns[current].name}。`;
+  $('next').textContent=current+1<patterns.length?'下一关':'回到选关';$('celebrate').showModal();
+ }else if(!leftFor(color)){
+  const next=order.find(k=>leftFor(k));select(next);status(`${colors[color][0]}色拼好啦！接下来找${colors[next][0]}色。`);
+ }else status(`继续拼${colors[color][0]}色，还差 ${leftFor(color)} 颗。`);
+}
+function local(e){
+ const r=board.getBoundingClientRect(),k=board.width/r.width;
+ return {x:((e.clientX-r.left)*k-layout.left)/layout.size,y:((e.clientY-r.top)*k-layout.top)/layout.size};
+}
+function runStroke(p){
+ const last=drag.last,steps=Math.max(1,Math.ceil(Math.hypot(p.x-last.x,p.y-last.y)*2));
+ for(let j=1;j<=steps;j++){
+  if(selected!==drag.color||$('celebrate').open)break;
+  const x=Math.floor(last.x+(p.x-last.x)*j/steps),y=Math.floor(last.y+(p.y-last.y)*j/steps);
+  const i=indices.get(`${x},${y}`);if(i!==undefined&&i!==drag.previous){place(i);drag.previous=i}
+ }
+ drag.last=p;
+}
+board.onpointerdown=e=>{
+ if(drag||e.button!==0)return;e.preventDefault();showCursor=false;board.setPointerCapture(e.pointerId);
+ const p=local(e);drag={id:e.pointerId,last:p,color:selected};runStroke(p);
+};
+board.onpointermove=e=>{if(drag?.id===e.pointerId)runStroke(local(e))};
+board.onpointerup=e=>{if(drag?.id===e.pointerId){runStroke(local(e));drag=null}};
+board.onlostpointercapture=board.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null};
+board.onkeydown=e=>{
+ const offsets={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]};
+ if(!offsets[e.key]&&![' ','Enter'].includes(e.key))return;
+ e.preventDefault();showCursor=true;
+ if(offsets[e.key]){
+  const [dx,dy]=offsets[e.key],p=cells[cursor];
+  const rows=patterns[current].rows,limit=dx?rows[p.y].length:rows.length;
+  for(let d=1;d<limit;d++){const i=indices.get(`${p.x+d*dx},${p.y+d*dy}`);if(i!==undefined){cursor=i;break}}
+ }else place(cursor);queueDraw();
+};
+board.onblur=()=>{showCursor=false;queueDraw()};
+function enterLevel(index){
+ if(sessions.get(index)?.size===artwork(patterns[index]).length)sessions.delete(index);
+ start(index);
+}
+for(const [i,p] of patterns.entries()){
+ const b=document.createElement('button');b.className='choice';
+ const c=document.createElement('canvas');c.width=c.height=140;const art=artwork(p),l=coords(c,art),g=c.getContext('2d');
+ art.forEach(v=>bead(g,l.left+(v.x+.5)*l.size,l.top+(v.y+.5)*l.size,l.size,v.color,true,false));
+ const info=document.createElement('span'),level=document.createElement('small'),name=document.createElement('strong'),detail=document.createElement('small');
+ level.textContent=`第 ${i+1} 关 · ${p.difficulty}`;name.textContent=p.name;
+ detail.dataset.total=art.length;info.append(level,name,detail);
+ b.append(c,info);b.onclick=()=>{$('picker').close();enterLevel(i)};$('choices').append(b);
+}
+function openPicker(){
+ Array.from($('choices').children).forEach((button,i)=>{
+  button.setAttribute('aria-current',String(i===current));
+  const detail=button.querySelector('[data-total]'),placed=sessions.get(i)?.size||0;
+  if(placed>0&&placed<Number(detail.dataset.total))detail.textContent=`已拼 ${placed}/${detail.dataset.total}`;
+  else detail.textContent=completed.has(i)?'已通关 · 再玩':`${detail.dataset.total} 颗豆`;
+ });
+ $('picker').showModal();
+}
+$('choose').onclick=openPicker;
+$('back').onclick=()=>$('picker').close();
+$('look').onclick=()=>$('celebrate').close();
+$('next').onclick=()=>{
+ $('celebrate').close();
+ if(current+1<patterns.length)enterLevel(current+1);else openPicker();
+};
+$('again').onclick=()=>{$('celebrate').close();sessions.delete(current);start(current)};
+start(0);new ResizeObserver(resize).observe(board);
+</script>
+</html>
